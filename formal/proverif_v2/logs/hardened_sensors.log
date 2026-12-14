@@ -1,0 +1,453 @@
+Process 0 (that is, the initial process):
+{1}new skF: sskey;
+{2}new skC: sskey;
+{3}let pkF: spkey = spk(skF) in
+{4}let pkC: spkey = spk(skC) in
+{5}insert regKey(fogID,spk(skF));
+{6}insert acl(fogID,opCommit);
+{7}insert acl(fogID,opExec(actID));
+{8}insert regKey(rogueID,spk(skC));
+{9}new dH: id;
+{10}new skH: sskey;
+{11}new kH: key;
+{12}insert devKey(dH,spk(skH));
+{13}insert encKey(dH,kH);
+(
+    {14}!
+    {15}new d: id;
+    {16}new skD: sskey;
+    {17}new kD: key;
+    {18}insert devKey(d,spk(skD));
+    {19}insert encKey(d,kD);
+    {20}!
+    {21}let d_1: id = d in
+    {22}let skD_1: sskey = skD in
+    {23}let kD_1: key = kD in
+    {24}new m: bitstring;
+    {25}new n: nonce;
+    {26}let c: bitstring = senc(m,kD_1) in
+    {27}event Publish(d_1,n,c);
+    {28}out(net, (c,sign((tRead,c,d_1,n),skD_1),d_1,n))
+) | (
+    {29}!
+    {30}let d_2: id = dH in
+    {31}let skD_2: sskey = skH in
+    {32}let kD_2: key = kH in
+    {33}new n_1: nonce;
+    {34}let c_1: bitstring = senc(mSecret,kD_2) in
+    {35}event Publish(d_2,n_1,c_1);
+    {36}out(net, (c_1,sign((tRead,c_1,d_2,n_1),skD_2),d_2,n_1))
+) | (
+    {37}!
+    {38}let skF_1: sskey = skF in
+    {39}in(net, (c_2: bitstring,sg: bitstring,d_3: id,n_2: nonce));
+    {52}get devKey(=d_3,vk: spkey) in
+    {40}if (checksign(sg,vk) = (tRead,c_2,d_3,n_2)) then
+    {51}get encKey(=d_3,kD_3: key) in
+    {41}let mr: bitstring = sdec(c_2,kD_3) in
+    {42}event Accept(d_3,n_2,c_2);
+    {43}event MlPass(d_3,n_2,c_2);
+    {44}out(net, (tCommit,fogID,d_3,n_2,c_2,sign((tCommit,d_3,n_2,c_2),skF_1)));
+    {45}in(net, rc: bitstring);
+    {46}if (checksign(rc,pkC) = (tRcptC,d_3,n_2,c_2)) then
+    {47}out(net, (tExec,fogID,actID,d_3,n_2,sign((tExec,actID,d_3,n_2),skF_1)));
+    {48}in(net, re: bitstring);
+    {49}if (checksign(re,pkC) = (tRcptE,actID,d_3,n_2)) then
+    {50}out(net, re)
+) | (
+    {53}!
+    {54}let skC_1: sskey = skC in
+    {55}in(net, (=tCommit,u: id,d_4: id,n_3: nonce,c_3: bitstring,sg_1: bitstring));
+    {61}get regKey(=u,vku: spkey) in
+    {56}if (checksign(sg_1,vku) = (tCommit,d_4,n_3,c_3)) then
+    {60}get acl(=u,=opCommit) in
+    {57}event Committed(u,d_4,n_3,c_3);
+    {58}insert ledger(d_4,n_3,c_3);
+    {59}out(net, sign((tRcptC,d_4,n_3,c_3),skC_1))
+) | (
+    {62}!
+    {63}let skC_2: sskey = skC in
+    {64}in(net, (=tExec,u_1: id,a: id,d_5: id,n_4: nonce,sg_2: bitstring));
+    {70}get regKey(=u_1,vku_1: spkey) in
+    {65}if (checksign(sg_2,vku_1) = (tExec,a,d_5,n_4)) then
+    {69}get acl(=u_1,=opExec(a)) in
+    {68}get ledger(=d_5,=n_4,cl: bitstring) in
+    {66}event PermitExec(u_1,a,d_5,n_4);
+    {67}out(net, sign((tRcptE,a,d_5,n_4),skC_2))
+) | (
+    {71}!
+    {72}in(net, sg_3: bitstring);
+    {73}let (=tRcptE,=actID,d_6: id,n_5: nonce) = checksign(sg_3,pkC) in
+    {74}event Actuate(actID,d_6,n_5)
+) | (
+    {75}!
+    {76}new d_7: id;
+    {77}new skD_3: sskey;
+    {78}new kD_4: key;
+    {79}insert devKey(d_7,spk(skD_3));
+    {80}insert encKey(d_7,kD_4);
+    {81}event CorruptDev(d_7);
+    {82}out(net, (skD_3,kD_4))
+) | (
+    0
+)
+
+--  Process 1 (that is, process 0, with let moved downwards):
+{1}new skF: sskey;
+{2}new skC: sskey;
+{5}insert regKey(fogID,spk(skF));
+{6}insert acl(fogID,opCommit);
+{7}insert acl(fogID,opExec(actID));
+{8}insert regKey(rogueID,spk(skC));
+{9}new dH: id;
+{10}new skH: sskey;
+{11}new kH: key;
+{12}insert devKey(dH,spk(skH));
+{13}insert encKey(dH,kH);
+(
+    {14}!
+    {15}new d: id;
+    {16}new skD: sskey;
+    {17}new kD: key;
+    {18}insert devKey(d,spk(skD));
+    {19}insert encKey(d,kD);
+    {20}!
+    {24}new m: bitstring;
+    {25}new n: nonce;
+    {23}let kD_1: key = kD in
+    {26}let c: bitstring = senc(m,kD_1) in
+    {21}let d_1: id = d in
+    {27}event Publish(d_1,n,c);
+    {22}let skD_1: sskey = skD in
+    {28}out(net, (c,sign((tRead,c,d_1,n),skD_1),d_1,n))
+) | (
+    {29}!
+    {33}new n_1: nonce;
+    {32}let kD_2: key = kH in
+    {34}let c_1: bitstring = senc(mSecret,kD_2) in
+    {30}let d_2: id = dH in
+    {35}event Publish(d_2,n_1,c_1);
+    {31}let skD_2: sskey = skH in
+    {36}out(net, (c_1,sign((tRead,c_1,d_2,n_1),skD_2),d_2,n_1))
+) | (
+    {4}let pkC: spkey = spk(skC) in
+    (
+        {37}!
+        {39}in(net, (c_2: bitstring,sg: bitstring,d_3: id,n_2: nonce));
+        {52}get devKey(=d_3,vk: spkey) in
+        {40}if (checksign(sg,vk) = (tRead,c_2,d_3,n_2)) then
+        {51}get encKey(=d_3,kD_3: key) in
+        {41}let mr: bitstring = sdec(c_2,kD_3) in
+        {42}event Accept(d_3,n_2,c_2);
+        {43}event MlPass(d_3,n_2,c_2);
+        {38}let skF_1: sskey = skF in
+        {44}out(net, (tCommit,fogID,d_3,n_2,c_2,sign((tCommit,d_3,n_2,c_2),skF_1)));
+        {45}in(net, rc: bitstring);
+        {46}if (checksign(rc,pkC) = (tRcptC,d_3,n_2,c_2)) then
+        {47}out(net, (tExec,fogID,actID,d_3,n_2,sign((tExec,actID,d_3,n_2),skF_1)));
+        {48}in(net, re: bitstring);
+        {49}if (checksign(re,pkC) = (tRcptE,actID,d_3,n_2)) then
+        {50}out(net, re)
+    ) | (
+        {53}!
+        {55}in(net, (=tCommit,u: id,d_4: id,n_3: nonce,c_3: bitstring,sg_1: bitstring));
+        {61}get regKey(=u,vku: spkey) in
+        {56}if (checksign(sg_1,vku) = (tCommit,d_4,n_3,c_3)) then
+        {60}get acl(=u,=opCommit) in
+        {57}event Committed(u,d_4,n_3,c_3);
+        {58}insert ledger(d_4,n_3,c_3);
+        {54}let skC_1: sskey = skC in
+        {59}out(net, sign((tRcptC,d_4,n_3,c_3),skC_1))
+    ) | (
+        {62}!
+        {64}in(net, (=tExec,u_1: id,a: id,d_5: id,n_4: nonce,sg_2: bitstring));
+        {70}get regKey(=u_1,vku_1: spkey) in
+        {65}if (checksign(sg_2,vku_1) = (tExec,a,d_5,n_4)) then
+        {69}get acl(=u_1,=opExec(a)) in
+        {68}get ledger(=d_5,=n_4,cl: bitstring) in
+        {66}event PermitExec(u_1,a,d_5,n_4);
+        {63}let skC_2: sskey = skC in
+        {67}out(net, sign((tRcptE,a,d_5,n_4),skC_2))
+    ) | (
+        {71}!
+        {72}in(net, sg_3: bitstring);
+        {73}let (=tRcptE,=actID,d_6: id,n_5: nonce) = checksign(sg_3,pkC) in
+        {74}event Actuate(actID,d_6,n_5)
+    ) | (
+        {75}!
+        {76}new d_7: id;
+        {77}new skD_3: sskey;
+        {78}new kD_4: key;
+        {79}insert devKey(d_7,spk(skD_3));
+        {80}insert encKey(d_7,kD_4);
+        {81}event CorruptDev(d_7);
+        {82}out(net, (skD_3,kD_4))
+    ) | (
+        0
+    )
+)
+
+-- Query not attacker(mSecret[]) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query not attacker(mSecret[])
+RESULT not attacker(mSecret[]) is true.
+-- Query event(Accept(d_8,n_6,c_4)) ==> event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+200 rules inserted. Base: 132 rules (57 with conclusion selected). Queue: 2 rules.
+Starting query event(Accept(d_8,n_6,c_4)) ==> event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8))
+goal reachable: b-event(Publish(d_8,n_6,senc(m_1,kD_5))) -> event(Accept(d_8,n_6,senc(m_1,kD_5)))
+Abbreviations:
+d_8 = d[!1 = @sid]
+n_6 = n[!2 = @sid_1,!1 = @sid]
+m_1 = m[!2 = @sid_1,!1 = @sid]
+kD_5 = kD[!1 = @sid]
+goal reachable: b-event(Publish(dH[],n_6,senc(mSecret[],kH[]))) -> event(Accept(dH[],n_6,senc(mSecret[],kH[])))
+Abbreviations:
+n_6 = n_1[!1 = @sid]
+RESULT event(Accept(d_8,n_6,c_4)) ==> event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) is true.
+-- Query inj-event(Accept(d_8,n_6,c_4)) ==> inj-event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+200 rules inserted. Base: 132 rules (57 with conclusion selected). Queue: 2 rules.
+Starting query inj-event(Accept(d_8,n_6,c_4)) ==> inj-event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8))
+goal reachable: @sid ≠ @sid_1 && b-inj-event(Publish(d_8,n_6,senc(m_1,kD_5)),@occ27_1) -> inj-event(Accept(d_8,n_6,senc(m_1,kD_5)),@occ42_1) && inj-event(Accept(d_8,n_6,senc(m_1,kD_5)),@occ42_2)
+Abbreviations:
+d_8 = d[!1 = @sid_2]
+n_6 = n[!2 = @sid_3,!1 = @sid_2]
+m_1 = m[!2 = @sid_3,!1 = @sid_2]
+kD_5 = kD[!1 = @sid_2]
+skD_4 = skD[!1 = @sid_2]
+@occ42_1 = @occ42[kD_3 = kD_5,vk = spk(skD_4),n_2 = n_6,d_3 = d_8,sg = sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4),c_2 = senc(m_1,kD_5),!1 = @sid]
+@occ42_2 = @occ42[kD_3 = kD_5,vk = spk(skD_4),n_2 = n_6,d_3 = d_8,sg = sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4),c_2 = senc(m_1,kD_5),!1 = @sid_1]
+@occ27_1 = @occ27[!2 = @sid_3,!1 = @sid_2]
+
+Derivation:
+Abbreviations:
+d_8 = d[!1 = @sid]
+n_6 = n[!2 = @sid_1,!1 = @sid]
+m_1 = m[!2 = @sid_1,!1 = @sid]
+kD_5 = kD[!1 = @sid]
+skD_4 = skD[!1 = @sid]
+@occ42_1 = @occ42[kD_3 = kD_5,vk = spk(skD_4),n_2 = n_6,d_3 = d_8,sg = sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4),c_2 = senc(m_1,kD_5),!1 = @sid_2]
+@occ42_2 = @occ42[kD_3 = kD_5,vk = spk(skD_4),n_2 = n_6,d_3 = d_8,sg = sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4),c_2 = senc(m_1,kD_5),!1 = @sid_3]
+@occ27_1 = @occ27[!2 = @sid_1,!1 = @sid]
+
+1. The event Publish(d_8,n_6,senc(m_1,kD_5)) (with occurrence name @occ27_1) may be executed at {27}.
+So the message (senc(m_1,kD_5),sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4),d_8,n_6) may be sent to the attacker at output {28}.
+attacker((senc(m_1,kD_5),sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4),d_8,n_6)).
+
+2. By 1, the attacker may know (senc(m_1,kD_5),sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4),d_8,n_6).
+Using the function 4-proj-4-tuple the attacker may obtain n_6.
+attacker(n_6).
+
+3. By 1, the attacker may know (senc(m_1,kD_5),sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4),d_8,n_6).
+Using the function 3-proj-4-tuple the attacker may obtain d_8.
+attacker(d_8).
+
+4. By 1, the attacker may know (senc(m_1,kD_5),sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4),d_8,n_6).
+Using the function 2-proj-4-tuple the attacker may obtain sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4).
+attacker(sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4)).
+
+5. By 1, the attacker may know (senc(m_1,kD_5),sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4),d_8,n_6).
+Using the function 1-proj-4-tuple the attacker may obtain senc(m_1,kD_5).
+attacker(senc(m_1,kD_5)).
+
+6. By 5, the attacker may know senc(m_1,kD_5).
+By 4, the attacker may know sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4).
+By 3, the attacker may know d_8.
+By 2, the attacker may know n_6.
+Using the function 4-tuple the attacker may obtain (senc(m_1,kD_5),sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4),d_8,n_6).
+attacker((senc(m_1,kD_5),sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4),d_8,n_6)).
+
+7. The entry devKey(d_8,spk(skD_4)) may be inserted in a table at insert {18}.
+table(devKey(d_8,spk(skD_4))).
+
+8. The entry encKey(d_8,kD_5) may be inserted in a table at insert {19}.
+table(encKey(d_8,kD_5)).
+
+9. The message (senc(m_1,kD_5),sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4),d_8,n_6) that the attacker may have by 6 may be received at input {39}.
+The entry devKey(d_8,spk(skD_4)) that may be in a table by 7 may be read at get {52}.
+The entry encKey(d_8,kD_5) that may be in a table by 8 may be read at get {51}.
+So event Accept(d_8,n_6,senc(m_1,kD_5)) may be executed at {42} in session @sid_3.
+inj-event(Accept(d_8,n_6,senc(m_1,kD_5)),@occ42_2).
+
+10. By 9, inj-event(Accept(d_8,n_6,senc(m_1,kD_5)),@occ42_2).
+The goal is reached, represented in the following fact:
+inj-event(Accept(d_8,n_6,senc(m_1,kD_5)),@occ42_2).
+
+11. The message (senc(m_1,kD_5),sign((tRead,senc(m_1,kD_5),d_8,n_6),skD_4),d_8,n_6) that the attacker may have by 6 may be received at input {39}.
+The entry devKey(d_8,spk(skD_4)) that may be in a table by 7 may be read at get {52}.
+The entry encKey(d_8,kD_5) that may be in a table by 8 may be read at get {51}.
+So event Accept(d_8,n_6,senc(m_1,kD_5)) may be executed at {42} in session @sid_2.
+inj-event(Accept(d_8,n_6,senc(m_1,kD_5)),@occ42_1).
+
+12. By 11, inj-event(Accept(d_8,n_6,senc(m_1,kD_5)),@occ42_1).
+The goal is reached, represented in the following fact:
+inj-event(Accept(d_8,n_6,senc(m_1,kD_5)),@occ42_1).
+
+13. By 12, inj-event(Accept(d_8,n_6,senc(m_1,kD_5)),@occ42_1).
+By 10, inj-event(Accept(d_8,n_6,senc(m_1,kD_5)),@occ42_2).
+We have @occ42_1 ≠ @occ42_2.
+The goals for injectivity are reached, combined in the following fact:
+inj-event(Accept(d_8,n_6,senc(m_1,kD_5)),@occ42_1) && inj-event(Accept(d_8,n_6,senc(m_1,kD_5)),@occ42_2).
+
+
+A more detailed output of the traces is available with
+  set traceDisplay = long.
+
+new skF: sskey creating skF_2 at {1}
+
+new skC: sskey creating skC_3 at {2}
+
+insert regKey(fogID,spk(skF_2)) at {5}
+
+insert acl(fogID,opCommit) at {6}
+
+insert acl(fogID,opExec(actID)) at {7}
+
+insert regKey(rogueID,spk(skC_3)) at {8}
+
+new dH: id creating dH_1 at {9}
+
+new skH: sskey creating skH_1 at {10}
+
+new kH: key creating kH_1 at {11}
+
+insert devKey(dH_1,spk(skH_1)) at {12}
+
+insert encKey(dH_1,kH_1) at {13}
+
+new d: id creating d_9 at {15} in copy a_1
+
+new skD: sskey creating skD_5 at {16} in copy a_1
+
+new kD: key creating kD_6 at {17} in copy a_1
+
+insert devKey(d_9,spk(skD_5)) at {18} in copy a_1
+
+insert encKey(d_9,kD_6) at {19} in copy a_1
+
+new m: bitstring creating m_2 at {24} in copy a_1, a_2
+
+new n: nonce creating n_7 at {25} in copy a_1, a_2
+
+event Publish(d_9,n_7,senc(m_2,kD_6)) at {27} in copy a_1, a_2
+
+out(net, (~M,~M_1,~M_2,~M_3)) with ~M = senc(m_2,kD_6), ~M_1 = sign((tRead,senc(m_2,kD_6),d_9,n_7),skD_5), ~M_2 = d_9, ~M_3 = n_7 at {28} in copy a_1, a_2
+
+in(net, (~M,~M_1,~M_2,~M_3)) with ~M = senc(m_2,kD_6), ~M_1 = sign((tRead,senc(m_2,kD_6),d_9,n_7),skD_5), ~M_2 = d_9, ~M_3 = n_7 at {39} in copy a_3
+
+get devKey(d_9,spk(skD_5)) at {52} in copy a_3
+
+get encKey(d_9,kD_6) at {51} in copy a_3
+
+event Accept(d_9,n_7,senc(m_2,kD_6)) at {42} in copy a_3 (goal)
+
+event MlPass(d_9,n_7,senc(m_2,kD_6)) at {43} in copy a_3
+
+out(net, (~M_4,~M_5,~M_6,~M_7,~M_8,~M_9)) with ~M_4 = tCommit, ~M_5 = fogID, ~M_6 = d_9, ~M_7 = n_7, ~M_8 = senc(m_2,kD_6), ~M_9 = sign((tCommit,d_9,n_7,senc(m_2,kD_6)),skF_2) at {44} in copy a_3
+
+in(net, (~M,~M_1,~M_2,~M_3)) with ~M = senc(m_2,kD_6), ~M_1 = sign((tRead,senc(m_2,kD_6),d_9,n_7),skD_5), ~M_2 = d_9, ~M_3 = n_7 at {39} in copy a_4
+
+get devKey(d_9,spk(skD_5)) at {52} in copy a_4
+
+get encKey(d_9,kD_6) at {51} in copy a_4
+
+event Accept(d_9,n_7,senc(m_2,kD_6)) at {42} in copy a_4 (goal)
+
+The event Accept(d_9,n_7,senc(m_2,kD_6)) is executed at {42} in copy a_3.
+The event Accept(d_9,n_7,senc(m_2,kD_6)) is executed at {42} in copy a_4.
+A trace has been found.
+RESULT inj-event(Accept(d_8,n_6,c_4)) ==> inj-event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) is false.
+RESULT (but event(Accept(d_8,n_6,c_4)) ==> event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) is true.)
+-- Query event(Actuate(a_1,d_8,n_6)) ==> event(Committed(u_2,d_8,n_6,c_4)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query event(Actuate(a_1,d_8,n_6)) ==> event(Committed(u_2,d_8,n_6,c_4))
+goal reachable: b-event(Committed(fogID,d_8,n_6,senc(m_1,kD_5))) -> event(Actuate(actID,d_8,n_6))
+Abbreviations:
+d_8 = d[!1 = @sid]
+n_6 = n[!2 = @sid_1,!1 = @sid]
+m_1 = m[!2 = @sid_1,!1 = @sid]
+kD_5 = kD[!1 = @sid]
+goal reachable: b-event(Committed(fogID,dH[],n_6,senc(mSecret[],kH[]))) -> event(Actuate(actID,dH[],n_6))
+Abbreviations:
+n_6 = n_1[!1 = @sid]
+RESULT event(Actuate(a_1,d_8,n_6)) ==> event(Committed(u_2,d_8,n_6,c_4)) is true.
+-- Query event(Actuate(a_1,d_8,n_6)) ==> event(PermitExec(u_2,a_1,d_8,n_6)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query event(Actuate(a_1,d_8,n_6)) ==> event(PermitExec(u_2,a_1,d_8,n_6))
+goal reachable: b-event(PermitExec(fogID,actID,d_8,n_6)) -> event(Actuate(actID,d_8,n_6))
+Abbreviations:
+d_8 = d[!1 = @sid]
+n_6 = n[!2 = @sid_1,!1 = @sid]
+goal reachable: b-event(PermitExec(fogID,actID,dH[],n_6)) -> event(Actuate(actID,dH[],n_6))
+Abbreviations:
+n_6 = n_1[!1 = @sid]
+RESULT event(Actuate(a_1,d_8,n_6)) ==> event(PermitExec(u_2,a_1,d_8,n_6)) is true.
+-- Query event(Actuate(a_1,d_8,n_6)) ==> event(MlPass(d_8,n_6,c_4)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query event(Actuate(a_1,d_8,n_6)) ==> event(MlPass(d_8,n_6,c_4))
+goal reachable: b-event(MlPass(d_8,n_6,senc(m_1,kD_5))) -> event(Actuate(actID,d_8,n_6))
+Abbreviations:
+d_8 = d[!1 = @sid]
+n_6 = n[!2 = @sid_1,!1 = @sid]
+m_1 = m[!2 = @sid_1,!1 = @sid]
+kD_5 = kD[!1 = @sid]
+goal reachable: b-event(MlPass(dH[],n_6,senc(mSecret[],kH[]))) -> event(Actuate(actID,dH[],n_6))
+Abbreviations:
+n_6 = n_1[!1 = @sid]
+RESULT event(Actuate(a_1,d_8,n_6)) ==> event(MlPass(d_8,n_6,c_4)) is true.
+-- Query event(Actuate(a_1,d_8,n_6)) ==> event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query event(Actuate(a_1,d_8,n_6)) ==> event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8))
+goal reachable: b-event(Publish(d_8,n_6,senc(m_1,kD_5))) -> event(Actuate(actID,d_8,n_6))
+Abbreviations:
+d_8 = d[!1 = @sid]
+n_6 = n[!2 = @sid_1,!1 = @sid]
+m_1 = m[!2 = @sid_1,!1 = @sid]
+kD_5 = kD[!1 = @sid]
+goal reachable: b-event(Publish(dH[],n_6,senc(mSecret[],kH[]))) -> event(Actuate(actID,dH[],n_6))
+Abbreviations:
+n_6 = n_1[!1 = @sid]
+RESULT event(Actuate(a_1,d_8,n_6)) ==> event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) is true.
+-- Query not event(Committed(rogueID,d_8,n_6,c_4)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query not event(Committed(rogueID,d_8,n_6,c_4))
+RESULT not event(Committed(rogueID,d_8,n_6,c_4)) is true.
+-- Query not event(PermitExec(u_2,act2ID,d_8,n_6)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+200 rules inserted. Base: 114 rules (57 with conclusion selected). Queue: 2 rules.
+Starting query not event(PermitExec(u_2,act2ID,d_8,n_6))
+RESULT not event(PermitExec(u_2,act2ID,d_8,n_6)) is true.
+
+--------------------------------------------------------------
+Verification summary:
+
+Query not attacker(mSecret[]) is true.
+
+Query event(Accept(d_8,n_6,c_4)) ==> event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) is true.
+
+Query inj-event(Accept(d_8,n_6,c_4)) ==> inj-event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) is false.
+
+Query event(Actuate(a_1,d_8,n_6)) ==> event(Committed(u_2,d_8,n_6,c_4)) is true.
+
+Query event(Actuate(a_1,d_8,n_6)) ==> event(PermitExec(u_2,a_1,d_8,n_6)) is true.
+
+Query event(Actuate(a_1,d_8,n_6)) ==> event(MlPass(d_8,n_6,c_4)) is true.
+
+Query event(Actuate(a_1,d_8,n_6)) ==> event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) is true.
+
+Query not event(Committed(rogueID,d_8,n_6,c_4)) is true.
+
+Query not event(PermitExec(u_2,act2ID,d_8,n_6)) is true.
+
+--------------------------------------------------------------
+

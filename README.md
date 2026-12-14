@@ -10,11 +10,14 @@ This repository archives the ProVerif encoding used to discharge properties **P1
 
 | Path | Description |
 |------|-------------|
+| `formal/proverif_v2/` | **Nine core variants**: `model/semantics_map.yaml`, `generate.py`, `run_v2.sh`, generated `.pv`, logs. |
 | `formal/proverif/examples/minimal_secrecy.pv` | Toolchain sanity check (symmetric encryption hides a secret). |
 | `formal/proverif/sdt_abstract.pv` | Abstract operational shell (`publish` / `accept` / `commit` / `permit` / `actuate`). |
 | `formal/proverif/sdt_signed_pipeline.pv` | Signed pipeline on `(c, σ, d, t)` with post-compromise phase-1 key leak. |
+| `formal/proverif/sdt_signed_pipeline_two_sensor.pv` | Kitchen two-id corroboration (signed pipeline). |
+| `formal/proverif/sdt_signed_pipeline_he_sum.pv` | Kitchen abstract HE sum (`padd`/`pdec`). |
 | `formal/proverif/out/*.log` | Reference verification transcripts shipped with the release. |
-| `scripts/run_proverif.sh` | Bash driver (Linux / macOS / WSL). |
+| `scripts/run_proverif.sh` | Bash driver for v1 / kitchen models (Linux / macOS / WSL). |
 | `scripts/run_proverif.ps1` | PowerShell driver (Windows). |
 
 ## Requirements
@@ -35,13 +38,19 @@ proverif --help
 
 ## Reproduce the paper results
 
-From the **repository root**:
+**Nine core variants** (Table of P1–P3 / N1–N2 under as-built vs hardened):
+
+```bash
+bash formal/proverif_v2/run_v2.sh
+```
+
+**First-version and kitchen models:**
 
 ```bash
 bash scripts/run_proverif.sh
 ```
 
-Windows (PowerShell):
+Windows (PowerShell) for the kitchen/v1 driver:
 
 ```powershell
 .\scripts\run_proverif.ps1
@@ -53,7 +62,7 @@ Or with Make:
 make -C formal/proverif verify
 ```
 
-Fresh logs are written to `formal/proverif/out/`. Compare against the bundled reference logs if you want a quick diff.
+Fresh logs are written to `formal/proverif_v2/logs/` and `formal/proverif/out/`.
 
 ### Expected outcomes
 

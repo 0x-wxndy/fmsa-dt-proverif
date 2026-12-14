@@ -1,0 +1,102 @@
+(*
+  Signed pipeline + abstract additive homomorphism for the kitchen rule.
+
+  Each sensor encrypts an alarm bit under a shared public key. The fog
+  verifies two distinct signed publications, combines the ciphertexts with
+  padd, decrypts only the sum, and actuates iff the plaintext is b2
+  (two alarms). Paillier is the binding; this model is the perfect-crypto
+  equational abstraction of that control rule.
+*)
+
+type skey.
+type sskey.
+type spkey.
+type pkey.
+type hekey.
+
+free mqtt: channel.
+
+(* Signatures (origin authentication) *)
+fun spk(sskey): spkey.
+fun sign(bitstring, sskey): bitstring.
+reduc forall x: bitstring, k: sskey; checksign(sign(x, k), spk(k)) = x.
+
+(* Abstract additive HE: penc/padd constructors; pdec by reduction *)
+fun hpk(hekey): pkey.
+fun penc(bitstring, pkey): bitstring.
+fun padd(bitstring, bitstring): bitstring.
+fun add(bitstring, bitstring): bitstring.
+
+reduc forall m: bitstring, k: hekey;
+  pdec(penc(m, hpk(k)), k) = m.
+
+equation forall m1: bitstring, m2: bitstring, k: hekey;
+  padd(penc(m1, hpk(k)), penc(m2, hpk(k))) = penc(add(m1, m2), hpk(k)).
+
+(* Alarm bits and their sums *)
+const b0: bitstring [data].
+const b1: bitstring [data].
+const b2: bitstring [data].
+
+equation add(b0, b0) = b0.
+equation add(b0, b1) = b1.
+equation add(b1, b0) = b1.
+equation add(b1, b1) = b2.
+
+table devkey(bitstring, spkey).
+
+event publish(bitstring, bitstring).
+event accept(bitstring).
+event he_sum(bitstring).
+event actuate(bitstring, bitstring).
+
+(* Two distinct publishers before actuation *)
+query d1: bitstring, d2: bitstring;
+  event(actuate(d1, d2)) ==>
+    event(publish(d1, b1)) && event(publish(d2, b1)) && d1 <> d2.
+
+(* Actuation only after decrypting the homomorphic sum as two alarms *)
+query d1: bitstring, d2: bitstring;
+  event(actuate(d1, d2)) ==> event(he_sum(b2)).
+
+(* Origin of each acceptance *)
+query d: bitstring;
+  event(accept(d)) ==> event(publish(d, b1)) || event(publish(d, b0)).
+
+let SensorAlarm(d: bitstring, sk: sskey, pkHE: pkey) =
+  let c = penc(b1, pkHE) in
+  new ts: bitstring;
+  let sigma = sign((c, d, ts), sk) in
+  event publish(d, b1);
+  out(mqtt, (c, sigma, d, ts)).
+
+let Fog(skHE: hekey) =
+  in(mqtt, (c1: bitstring, sig1: bitstring, d1: bitstring, t1: bitstring));
+  get devkey(=d1, pk1: spkey) in
+  if checksign(sig1, pk1) = (c1, d1, t1) then
+  event accept(d1);
+  in(mqtt, (c2: bitstring, sig2: bitstring, d2: bitstring, t2: bitstring));
+  get devkey(=d2, pk2: spkey) in
+  if checksign(sig2, pk2) = (c2, d2, t2) then
+  if d1 <> d2 then
+  event accept(d2);
+  let csum = padd(c1, c2) in
+  let s = pdec(csum, skHE) in
+  if s = b2 then
+  event he_sum(b2);
+  event actuate(d1, d2).
+
+process
+  new skHE: hekey;
+  let pkHE = hpk(skHE) in
+  new sk1: sskey;
+  new sk2: sskey;
+  new id1: bitstring;
+  new id2: bitstring;
+  insert devkey(id1, spk(sk1));
+  insert devkey(id2, spk(sk2));
+  (
+    (!SensorAlarm(id1, sk1, pkHE))
+  | (!SensorAlarm(id2, sk2, pkHE))
+  | (!Fog(skHE))
+  )

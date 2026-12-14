@@ -1,0 +1,617 @@
+Process 0 (that is, the initial process):
+{1}new skF: sskey;
+{2}new skC: sskey;
+{3}let pkF: spkey = spk(skF) in
+{4}let pkC: spkey = spk(skC) in
+{5}insert regKey(fogID,spk(skF));
+{6}insert acl(fogID,opCommit);
+{7}insert acl(fogID,opExec(actID));
+{8}insert regKey(rogueID,spk(skC));
+{9}new dH: id;
+{10}new skH: sskey;
+{11}new kH: key;
+{12}insert devKey(dH,spk(skH));
+{13}insert encKey(dH,kH);
+(
+    {14}!
+    {15}new d: id;
+    {16}new skD: sskey;
+    {17}new kD: key;
+    {18}insert devKey(d,spk(skD));
+    {19}insert encKey(d,kD);
+    {20}!
+    {21}let d_1: id = d in
+    {22}let skD_1: sskey = skD in
+    {23}let kD_1: key = kD in
+    {24}new m: bitstring;
+    {25}new n: nonce;
+    {26}let c: bitstring = senc(m,kD_1) in
+    {27}event Publish(d_1,n,c);
+    {28}out(net, (c,sign((tRead,c,d_1,n),skD_1),d_1,n))
+) | (
+    {29}!
+    {30}let d_2: id = dH in
+    {31}let skD_2: sskey = skH in
+    {32}let kD_2: key = kH in
+    {33}new n_1: nonce;
+    {34}let c_1: bitstring = senc(mSecret,kD_2) in
+    {35}event Publish(d_2,n_1,c_1);
+    {36}out(net, (c_1,sign((tRead,c_1,d_2,n_1),skD_2),d_2,n_1))
+) | (
+    {37}!
+    {38}let skC_1: sskey = skC in
+    {39}in(net, (=tCommit,u: id,d_3: id,n_2: nonce,c_2: bitstring,sg: bitstring));
+    {45}get regKey(=u,vku: spkey) in
+    {40}if (checksign(sg,vku) = (tCommit,d_3,n_2,c_2)) then
+    {44}get acl(=u,=opCommit) in
+    {41}event Committed(u,d_3,n_2,c_2);
+    {42}insert ledger(d_3,n_2,c_2);
+    {43}out(net, sign((tRcptC,d_3,n_2,c_2),skC_1))
+) | (
+    {46}!
+    {47}let skC_2: sskey = skC in
+    {48}in(net, (=tExec,u_1: id,a: id,d_4: id,n_3: nonce,sg_1: bitstring));
+    {54}get regKey(=u_1,vku_1: spkey) in
+    {49}if (checksign(sg_1,vku_1) = (tExec,a,d_4,n_3)) then
+    {53}get acl(=u_1,=opExec(a)) in
+    {52}get ledger(=d_4,=n_3,cl: bitstring) in
+    {50}event PermitExec(u_1,a,d_4,n_3);
+    {51}out(net, sign((tRcptE,a,d_4,n_3),skC_2))
+) | (
+    {55}!
+    {56}in(net, (=tCmd,=actID,d_5: id,n_4: nonce,sg_2: bitstring));
+    {57}if (checksign(sg_2,pkF) = (tCmd,actID,d_5,n_4)) then
+    {58}event Actuate(actID,d_5,n_4)
+) | (
+    {59}let skF_1: sskey = skF in
+    {60}let kHonest: key = kH in
+    {61}event CorruptFog;
+    {62}out(net, skF_1);
+    {63}out(net, kHonest)
+)
+
+--  Process 1 (that is, process 0, with let moved downwards):
+{1}new skF: sskey;
+{2}new skC: sskey;
+{5}insert regKey(fogID,spk(skF));
+{6}insert acl(fogID,opCommit);
+{7}insert acl(fogID,opExec(actID));
+{8}insert regKey(rogueID,spk(skC));
+{9}new dH: id;
+{10}new skH: sskey;
+{11}new kH: key;
+{12}insert devKey(dH,spk(skH));
+{13}insert encKey(dH,kH);
+(
+    {14}!
+    {15}new d: id;
+    {16}new skD: sskey;
+    {17}new kD: key;
+    {18}insert devKey(d,spk(skD));
+    {19}insert encKey(d,kD);
+    {20}!
+    {24}new m: bitstring;
+    {25}new n: nonce;
+    {23}let kD_1: key = kD in
+    {26}let c: bitstring = senc(m,kD_1) in
+    {21}let d_1: id = d in
+    {27}event Publish(d_1,n,c);
+    {22}let skD_1: sskey = skD in
+    {28}out(net, (c,sign((tRead,c,d_1,n),skD_1),d_1,n))
+) | (
+    {29}!
+    {33}new n_1: nonce;
+    {32}let kD_2: key = kH in
+    {34}let c_1: bitstring = senc(mSecret,kD_2) in
+    {30}let d_2: id = dH in
+    {35}event Publish(d_2,n_1,c_1);
+    {31}let skD_2: sskey = skH in
+    {36}out(net, (c_1,sign((tRead,c_1,d_2,n_1),skD_2),d_2,n_1))
+) | (
+    {37}!
+    {39}in(net, (=tCommit,u: id,d_3: id,n_2: nonce,c_2: bitstring,sg: bitstring));
+    {45}get regKey(=u,vku: spkey) in
+    {40}if (checksign(sg,vku) = (tCommit,d_3,n_2,c_2)) then
+    {44}get acl(=u,=opCommit) in
+    {41}event Committed(u,d_3,n_2,c_2);
+    {42}insert ledger(d_3,n_2,c_2);
+    {38}let skC_1: sskey = skC in
+    {43}out(net, sign((tRcptC,d_3,n_2,c_2),skC_1))
+) | (
+    {46}!
+    {48}in(net, (=tExec,u_1: id,a: id,d_4: id,n_3: nonce,sg_1: bitstring));
+    {54}get regKey(=u_1,vku_1: spkey) in
+    {49}if (checksign(sg_1,vku_1) = (tExec,a,d_4,n_3)) then
+    {53}get acl(=u_1,=opExec(a)) in
+    {52}get ledger(=d_4,=n_3,cl: bitstring) in
+    {50}event PermitExec(u_1,a,d_4,n_3);
+    {47}let skC_2: sskey = skC in
+    {51}out(net, sign((tRcptE,a,d_4,n_3),skC_2))
+) | (
+    {55}!
+    {56}in(net, (=tCmd,=actID,d_5: id,n_4: nonce,sg_2: bitstring));
+    {3}let pkF: spkey = spk(skF) in
+    {57}if (checksign(sg_2,pkF) = (tCmd,actID,d_5,n_4)) then
+    {58}event Actuate(actID,d_5,n_4)
+) | (
+    {61}event CorruptFog;
+    {59}let skF_1: sskey = skF in
+    {62}out(net, skF_1);
+    {60}let kHonest: key = kH in
+    {63}out(net, kHonest)
+)
+
+-- Query not attacker(mSecret[]) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query not attacker(mSecret[])
+goal reachable: attacker(mSecret[])
+
+Derivation:
+Abbreviations:
+n_5 = n_1[!1 = @sid]
+
+1. The message kH[] may be sent to the attacker at output {63}.
+attacker(kH[]).
+
+2. The message (senc(mSecret[],kH[]),sign((tRead,senc(mSecret[],kH[]),dH[],n_5),skH[]),dH[],n_5) may be sent to the attacker at output {36}.
+attacker((senc(mSecret[],kH[]),sign((tRead,senc(mSecret[],kH[]),dH[],n_5),skH[]),dH[],n_5)).
+
+3. By 2, the attacker may know (senc(mSecret[],kH[]),sign((tRead,senc(mSecret[],kH[]),dH[],n_5),skH[]),dH[],n_5).
+Using the function 1-proj-4-tuple the attacker may obtain senc(mSecret[],kH[]).
+attacker(senc(mSecret[],kH[])).
+
+4. By 3, the attacker may know senc(mSecret[],kH[]).
+By 1, the attacker may know kH[].
+Using the function sdec the attacker may obtain mSecret[].
+attacker(mSecret[]).
+
+5. By 4, attacker(mSecret[]).
+The goal is reached, represented in the following fact:
+attacker(mSecret[]).
+
+
+A more detailed output of the traces is available with
+  set traceDisplay = long.
+
+new skF: sskey creating skF_2 at {1}
+
+new skC: sskey creating skC_3 at {2}
+
+insert regKey(fogID,spk(skF_2)) at {5}
+
+insert acl(fogID,opCommit) at {6}
+
+insert acl(fogID,opExec(actID)) at {7}
+
+insert regKey(rogueID,spk(skC_3)) at {8}
+
+new dH: id creating dH_1 at {9}
+
+new skH: sskey creating skH_1 at {10}
+
+new kH: key creating kH_1 at {11}
+
+insert devKey(dH_1,spk(skH_1)) at {12}
+
+insert encKey(dH_1,kH_1) at {13}
+
+event CorruptFog at {61}
+
+out(net, ~M) with ~M = skF_2 at {62}
+
+out(net, ~M_1) with ~M_1 = kH_1 at {63}
+
+new n_1: nonce creating n_6 at {33} in copy a_1
+
+event Publish(dH_1,n_6,senc(mSecret,kH_1)) at {35} in copy a_1
+
+out(net, (~M_2,~M_3,~M_4,~M_5)) with ~M_2 = senc(mSecret,kH_1), ~M_3 = sign((tRead,senc(mSecret,kH_1),dH_1,n_6),skH_1), ~M_4 = dH_1, ~M_5 = n_6 at {36} in copy a_1
+
+The attacker has the message sdec(~M_2,~M_1) = mSecret.
+A trace has been found.
+RESULT not attacker(mSecret[]) is false.
+-- Query event(Accept(d_6,n_5,c_3)) ==> event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query event(Accept(d_6,n_5,c_3)) ==> event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6))
+RESULT event(Accept(d_6,n_5,c_3)) ==> event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6)) is true.
+-- Query inj-event(Accept(d_6,n_5,c_3)) ==> inj-event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query inj-event(Accept(d_6,n_5,c_3)) ==> inj-event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6))
+RESULT inj-event(Accept(d_6,n_5,c_3)) ==> inj-event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6)) is true.
+-- Query event(Actuate(a_1,d_6,n_5)) ==> event(Committed(u_2,d_6,n_5,c_3)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query event(Actuate(a_1,d_6,n_5)) ==> event(Committed(u_2,d_6,n_5,c_3))
+goal reachable: attacker(d_6) && attacker(n_5) -> event(Actuate(actID,d_6,n_5))
+
+Derivation:
+
+1. The message skF[] may be sent to the attacker at output {62}.
+attacker(skF[]).
+
+2. We assume as hypothesis that
+attacker(n_5).
+
+3. We assume as hypothesis that
+attacker(d_6).
+
+4. Using the function actID the attacker may obtain actID.
+attacker(actID).
+
+5. Using the function tCmd the attacker may obtain tCmd.
+attacker(tCmd).
+
+6. By 5, the attacker may know tCmd.
+By 4, the attacker may know actID.
+By 3, the attacker may know d_6.
+By 2, the attacker may know n_5.
+Using the function 4-tuple the attacker may obtain (tCmd,actID,d_6,n_5).
+attacker((tCmd,actID,d_6,n_5)).
+
+7. By 6, the attacker may know (tCmd,actID,d_6,n_5).
+By 1, the attacker may know skF[].
+Using the function sign the attacker may obtain sign((tCmd,actID,d_6,n_5),skF[]).
+attacker(sign((tCmd,actID,d_6,n_5),skF[])).
+
+8. By 5, the attacker may know tCmd.
+By 4, the attacker may know actID.
+By 3, the attacker may know d_6.
+By 2, the attacker may know n_5.
+By 7, the attacker may know sign((tCmd,actID,d_6,n_5),skF[]).
+Using the function 5-tuple the attacker may obtain (tCmd,actID,d_6,n_5,sign((tCmd,actID,d_6,n_5),skF[])).
+attacker((tCmd,actID,d_6,n_5,sign((tCmd,actID,d_6,n_5),skF[]))).
+
+9. The message (tCmd,actID,d_6,n_5,sign((tCmd,actID,d_6,n_5),skF[])) that the attacker may have by 8 may be received at input {56}.
+So event Actuate(actID,d_6,n_5) may be executed at {58}.
+event(Actuate(actID,d_6,n_5)).
+
+10. By 9, event(Actuate(actID,d_6,n_5)).
+The goal is reached, represented in the following fact:
+event(Actuate(actID,d_6,n_5)).
+
+
+A more detailed output of the traces is available with
+  set traceDisplay = long.
+
+new skF: sskey creating skF_2 at {1}
+
+new skC: sskey creating skC_3 at {2}
+
+insert regKey(fogID,spk(skF_2)) at {5}
+
+insert acl(fogID,opCommit) at {6}
+
+insert acl(fogID,opExec(actID)) at {7}
+
+insert regKey(rogueID,spk(skC_3)) at {8}
+
+new dH: id creating dH_1 at {9}
+
+new skH: sskey creating skH_1 at {10}
+
+new kH: key creating kH_1 at {11}
+
+insert devKey(dH_1,spk(skH_1)) at {12}
+
+insert encKey(dH_1,kH_1) at {13}
+
+event CorruptFog at {61}
+
+out(net, ~M) with ~M = skF_2 at {62}
+
+out(net, ~M_1) with ~M_1 = kH_1 at {63}
+
+in(net, (tCmd,actID,a_1,a_2,sign((tCmd,actID,a_1,a_2),~M))) with sign((tCmd,actID,a_1,a_2),~M) = sign((tCmd,actID,a_1,a_2),skF_2) at {56} in copy a_3
+
+event Actuate(actID,a_1,a_2) at {58} in copy a_3 (goal)
+
+The event Actuate(actID,a_1,a_2) is executed at {58} in copy a_3.
+A trace has been found.
+RESULT event(Actuate(a_1,d_6,n_5)) ==> event(Committed(u_2,d_6,n_5,c_3)) is false.
+-- Query event(Actuate(a_1,d_6,n_5)) ==> event(PermitExec(u_2,a_1,d_6,n_5)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query event(Actuate(a_1,d_6,n_5)) ==> event(PermitExec(u_2,a_1,d_6,n_5))
+goal reachable: attacker(d_6) && attacker(n_5) -> event(Actuate(actID,d_6,n_5))
+
+Derivation:
+
+1. The message skF[] may be sent to the attacker at output {62}.
+attacker(skF[]).
+
+2. We assume as hypothesis that
+attacker(n_5).
+
+3. We assume as hypothesis that
+attacker(d_6).
+
+4. Using the function actID the attacker may obtain actID.
+attacker(actID).
+
+5. Using the function tCmd the attacker may obtain tCmd.
+attacker(tCmd).
+
+6. By 5, the attacker may know tCmd.
+By 4, the attacker may know actID.
+By 3, the attacker may know d_6.
+By 2, the attacker may know n_5.
+Using the function 4-tuple the attacker may obtain (tCmd,actID,d_6,n_5).
+attacker((tCmd,actID,d_6,n_5)).
+
+7. By 6, the attacker may know (tCmd,actID,d_6,n_5).
+By 1, the attacker may know skF[].
+Using the function sign the attacker may obtain sign((tCmd,actID,d_6,n_5),skF[]).
+attacker(sign((tCmd,actID,d_6,n_5),skF[])).
+
+8. By 5, the attacker may know tCmd.
+By 4, the attacker may know actID.
+By 3, the attacker may know d_6.
+By 2, the attacker may know n_5.
+By 7, the attacker may know sign((tCmd,actID,d_6,n_5),skF[]).
+Using the function 5-tuple the attacker may obtain (tCmd,actID,d_6,n_5,sign((tCmd,actID,d_6,n_5),skF[])).
+attacker((tCmd,actID,d_6,n_5,sign((tCmd,actID,d_6,n_5),skF[]))).
+
+9. The message (tCmd,actID,d_6,n_5,sign((tCmd,actID,d_6,n_5),skF[])) that the attacker may have by 8 may be received at input {56}.
+So event Actuate(actID,d_6,n_5) may be executed at {58}.
+event(Actuate(actID,d_6,n_5)).
+
+10. By 9, event(Actuate(actID,d_6,n_5)).
+The goal is reached, represented in the following fact:
+event(Actuate(actID,d_6,n_5)).
+
+
+A more detailed output of the traces is available with
+  set traceDisplay = long.
+
+new skF: sskey creating skF_2 at {1}
+
+new skC: sskey creating skC_3 at {2}
+
+insert regKey(fogID,spk(skF_2)) at {5}
+
+insert acl(fogID,opCommit) at {6}
+
+insert acl(fogID,opExec(actID)) at {7}
+
+insert regKey(rogueID,spk(skC_3)) at {8}
+
+new dH: id creating dH_1 at {9}
+
+new skH: sskey creating skH_1 at {10}
+
+new kH: key creating kH_1 at {11}
+
+insert devKey(dH_1,spk(skH_1)) at {12}
+
+insert encKey(dH_1,kH_1) at {13}
+
+event CorruptFog at {61}
+
+out(net, ~M) with ~M = skF_2 at {62}
+
+out(net, ~M_1) with ~M_1 = kH_1 at {63}
+
+in(net, (tCmd,actID,a_1,a_2,sign((tCmd,actID,a_1,a_2),~M))) with sign((tCmd,actID,a_1,a_2),~M) = sign((tCmd,actID,a_1,a_2),skF_2) at {56} in copy a_3
+
+event Actuate(actID,a_1,a_2) at {58} in copy a_3 (goal)
+
+The event Actuate(actID,a_1,a_2) is executed at {58} in copy a_3.
+A trace has been found.
+RESULT event(Actuate(a_1,d_6,n_5)) ==> event(PermitExec(u_2,a_1,d_6,n_5)) is false.
+-- Query event(Actuate(a_1,d_6,n_5)) ==> event(MlPass(d_6,n_5,c_3)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query event(Actuate(a_1,d_6,n_5)) ==> event(MlPass(d_6,n_5,c_3))
+goal reachable: attacker(d_6) && attacker(n_5) -> event(Actuate(actID,d_6,n_5))
+
+Derivation:
+
+1. The message skF[] may be sent to the attacker at output {62}.
+attacker(skF[]).
+
+2. We assume as hypothesis that
+attacker(n_5).
+
+3. We assume as hypothesis that
+attacker(d_6).
+
+4. Using the function actID the attacker may obtain actID.
+attacker(actID).
+
+5. Using the function tCmd the attacker may obtain tCmd.
+attacker(tCmd).
+
+6. By 5, the attacker may know tCmd.
+By 4, the attacker may know actID.
+By 3, the attacker may know d_6.
+By 2, the attacker may know n_5.
+Using the function 4-tuple the attacker may obtain (tCmd,actID,d_6,n_5).
+attacker((tCmd,actID,d_6,n_5)).
+
+7. By 6, the attacker may know (tCmd,actID,d_6,n_5).
+By 1, the attacker may know skF[].
+Using the function sign the attacker may obtain sign((tCmd,actID,d_6,n_5),skF[]).
+attacker(sign((tCmd,actID,d_6,n_5),skF[])).
+
+8. By 5, the attacker may know tCmd.
+By 4, the attacker may know actID.
+By 3, the attacker may know d_6.
+By 2, the attacker may know n_5.
+By 7, the attacker may know sign((tCmd,actID,d_6,n_5),skF[]).
+Using the function 5-tuple the attacker may obtain (tCmd,actID,d_6,n_5,sign((tCmd,actID,d_6,n_5),skF[])).
+attacker((tCmd,actID,d_6,n_5,sign((tCmd,actID,d_6,n_5),skF[]))).
+
+9. The message (tCmd,actID,d_6,n_5,sign((tCmd,actID,d_6,n_5),skF[])) that the attacker may have by 8 may be received at input {56}.
+So event Actuate(actID,d_6,n_5) may be executed at {58}.
+event(Actuate(actID,d_6,n_5)).
+
+10. By 9, event(Actuate(actID,d_6,n_5)).
+The goal is reached, represented in the following fact:
+event(Actuate(actID,d_6,n_5)).
+
+
+A more detailed output of the traces is available with
+  set traceDisplay = long.
+
+new skF: sskey creating skF_2 at {1}
+
+new skC: sskey creating skC_3 at {2}
+
+insert regKey(fogID,spk(skF_2)) at {5}
+
+insert acl(fogID,opCommit) at {6}
+
+insert acl(fogID,opExec(actID)) at {7}
+
+insert regKey(rogueID,spk(skC_3)) at {8}
+
+new dH: id creating dH_1 at {9}
+
+new skH: sskey creating skH_1 at {10}
+
+new kH: key creating kH_1 at {11}
+
+insert devKey(dH_1,spk(skH_1)) at {12}
+
+insert encKey(dH_1,kH_1) at {13}
+
+event CorruptFog at {61}
+
+out(net, ~M) with ~M = skF_2 at {62}
+
+out(net, ~M_1) with ~M_1 = kH_1 at {63}
+
+in(net, (tCmd,actID,a_1,a_2,sign((tCmd,actID,a_1,a_2),~M))) with sign((tCmd,actID,a_1,a_2),~M) = sign((tCmd,actID,a_1,a_2),skF_2) at {56} in copy a_3
+
+event Actuate(actID,a_1,a_2) at {58} in copy a_3 (goal)
+
+The event Actuate(actID,a_1,a_2) is executed at {58} in copy a_3.
+A trace has been found.
+RESULT event(Actuate(a_1,d_6,n_5)) ==> event(MlPass(d_6,n_5,c_3)) is false.
+-- Query event(Actuate(a_1,d_6,n_5)) ==> event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query event(Actuate(a_1,d_6,n_5)) ==> event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6))
+goal reachable: attacker(d_6) && attacker(n_5) -> event(Actuate(actID,d_6,n_5))
+
+Derivation:
+
+1. The message skF[] may be sent to the attacker at output {62}.
+attacker(skF[]).
+
+2. We assume as hypothesis that
+attacker(n_5).
+
+3. We assume as hypothesis that
+attacker(d_6).
+
+4. Using the function actID the attacker may obtain actID.
+attacker(actID).
+
+5. Using the function tCmd the attacker may obtain tCmd.
+attacker(tCmd).
+
+6. By 5, the attacker may know tCmd.
+By 4, the attacker may know actID.
+By 3, the attacker may know d_6.
+By 2, the attacker may know n_5.
+Using the function 4-tuple the attacker may obtain (tCmd,actID,d_6,n_5).
+attacker((tCmd,actID,d_6,n_5)).
+
+7. By 6, the attacker may know (tCmd,actID,d_6,n_5).
+By 1, the attacker may know skF[].
+Using the function sign the attacker may obtain sign((tCmd,actID,d_6,n_5),skF[]).
+attacker(sign((tCmd,actID,d_6,n_5),skF[])).
+
+8. By 5, the attacker may know tCmd.
+By 4, the attacker may know actID.
+By 3, the attacker may know d_6.
+By 2, the attacker may know n_5.
+By 7, the attacker may know sign((tCmd,actID,d_6,n_5),skF[]).
+Using the function 5-tuple the attacker may obtain (tCmd,actID,d_6,n_5,sign((tCmd,actID,d_6,n_5),skF[])).
+attacker((tCmd,actID,d_6,n_5,sign((tCmd,actID,d_6,n_5),skF[]))).
+
+9. The message (tCmd,actID,d_6,n_5,sign((tCmd,actID,d_6,n_5),skF[])) that the attacker may have by 8 may be received at input {56}.
+So event Actuate(actID,d_6,n_5) may be executed at {58}.
+event(Actuate(actID,d_6,n_5)).
+
+10. By 9, event(Actuate(actID,d_6,n_5)).
+The goal is reached, represented in the following fact:
+event(Actuate(actID,d_6,n_5)).
+
+
+A more detailed output of the traces is available with
+  set traceDisplay = long.
+
+new skF: sskey creating skF_2 at {1}
+
+new skC: sskey creating skC_3 at {2}
+
+insert regKey(fogID,spk(skF_2)) at {5}
+
+insert acl(fogID,opCommit) at {6}
+
+insert acl(fogID,opExec(actID)) at {7}
+
+insert regKey(rogueID,spk(skC_3)) at {8}
+
+new dH: id creating dH_1 at {9}
+
+new skH: sskey creating skH_1 at {10}
+
+new kH: key creating kH_1 at {11}
+
+insert devKey(dH_1,spk(skH_1)) at {12}
+
+insert encKey(dH_1,kH_1) at {13}
+
+event CorruptFog at {61}
+
+out(net, ~M) with ~M = skF_2 at {62}
+
+out(net, ~M_1) with ~M_1 = kH_1 at {63}
+
+in(net, (tCmd,actID,a_1,a_2,sign((tCmd,actID,a_1,a_2),~M))) with sign((tCmd,actID,a_1,a_2),~M) = sign((tCmd,actID,a_1,a_2),skF_2) at {56} in copy a_3
+
+event Actuate(actID,a_1,a_2) at {58} in copy a_3 (goal)
+
+The event Actuate(actID,a_1,a_2) is executed at {58} in copy a_3.
+A trace has been found.
+RESULT event(Actuate(a_1,d_6,n_5)) ==> event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6)) is false.
+-- Query not event(Committed(rogueID,d_6,n_5,c_3)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query not event(Committed(rogueID,d_6,n_5,c_3))
+RESULT not event(Committed(rogueID,d_6,n_5,c_3)) is true.
+-- Query not event(PermitExec(u_2,act2ID,d_6,n_5)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query not event(PermitExec(u_2,act2ID,d_6,n_5))
+RESULT not event(PermitExec(u_2,act2ID,d_6,n_5)) is true.
+
+--------------------------------------------------------------
+Verification summary:
+
+Query not attacker(mSecret[]) is false.
+
+Query event(Accept(d_6,n_5,c_3)) ==> event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6)) is true.
+
+Query inj-event(Accept(d_6,n_5,c_3)) ==> inj-event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6)) is true.
+
+Query event(Actuate(a_1,d_6,n_5)) ==> event(Committed(u_2,d_6,n_5,c_3)) is false.
+
+Query event(Actuate(a_1,d_6,n_5)) ==> event(PermitExec(u_2,a_1,d_6,n_5)) is false.
+
+Query event(Actuate(a_1,d_6,n_5)) ==> event(MlPass(d_6,n_5,c_3)) is false.
+
+Query event(Actuate(a_1,d_6,n_5)) ==> event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6)) is false.
+
+Query not event(Committed(rogueID,d_6,n_5,c_3)) is true.
+
+Query not event(PermitExec(u_2,act2ID,d_6,n_5)) is true.
+
+--------------------------------------------------------------
+

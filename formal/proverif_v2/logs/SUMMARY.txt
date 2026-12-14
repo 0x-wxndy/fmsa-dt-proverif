@@ -1,0 +1,108 @@
+=== asbuilt_fog ===
+RESULT not attacker(mSecret[]) is false.
+RESULT event(Accept(d_6,n_5,c_3)) ==> event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6)) is true.
+RESULT inj-event(Accept(d_6,n_5,c_3)) ==> inj-event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6)) is true.
+RESULT event(Actuate(a_1,d_6,n_5)) ==> event(Committed(u_2,d_6,n_5,c_3)) is false.
+RESULT event(Actuate(a_1,d_6,n_5)) ==> event(PermitExec(u_2,a_1,d_6,n_5)) is false.
+RESULT event(Actuate(a_1,d_6,n_5)) ==> event(MlPass(d_6,n_5,c_3)) is false.
+RESULT event(Actuate(a_1,d_6,n_5)) ==> event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6)) is false.
+RESULT not event(Committed(rogueID,d_6,n_5,c_3)) is true.
+RESULT not event(PermitExec(u_2,act2ID,d_6,n_5)) is true.
+
+=== asbuilt_fs ===
+RESULT not attacker_p1(mBefore[]) is true.
+RESULT not attacker_p1(mAfter[]) is false.
+RESULT event(Accept(d_7,n_5,c_3)) ==> event(Publish(d_7,n_5,c_3)) || event(CorruptDev(d_7)) is true.
+RESULT inj-event(Accept(d_7,n_5,c_3)) ==> inj-event(Publish(d_7,n_5,c_3)) || event(CorruptDev(d_7)) is false.
+RESULT (but event(Accept(d_7,n_5,c_3)) ==> event(Publish(d_7,n_5,c_3)) || event(CorruptDev(d_7)) is true.)
+RESULT event(Actuate(a_1,d_7,n_5)) ==> event(Committed(u_2,d_7,n_5,c_3)) is true.
+RESULT event(Actuate(a_1,d_7,n_5)) ==> event(PermitExec(u_2,a_1,d_7,n_5)) is true.
+RESULT event(Actuate(a_1,d_7,n_5)) ==> event(MlPass(d_7,n_5,c_3)) is true.
+RESULT event(Actuate(a_1,d_7,n_5)) ==> event(Publish(d_7,n_5,c_3)) || event(CorruptDev(d_7)) is true.
+RESULT not event(Committed(rogueID,d_7,n_5,c_3)) is true.
+RESULT not event(PermitExec(u_2,act2ID,d_7,n_5)) is true.
+
+=== asbuilt_keyleak ===
+RESULT not attacker(mSecret[]) is true.
+RESULT not attacker_p1(mSecret[]) is false.
+RESULT event(Accept(d_7,n_6,c_4)) ==> event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is true.
+RESULT inj-event(Accept(d_7,n_6,c_4)) ==> inj-event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is false.
+RESULT (but event(Accept(d_7,n_6,c_4)) ==> event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is true.)
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(Committed(u_2,d_7,n_6,c_4)) is true.
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(PermitExec(u_2,a_1,d_7,n_6)) is true.
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(MlPass(d_7,n_6,c_4)) is true.
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is true.
+RESULT not event(Committed(rogueID,d_7,n_6,c_4)) is true.
+RESULT not event(PermitExec(u_2,act2ID,d_7,n_6)) is true.
+
+=== asbuilt_none ===
+RESULT not attacker(mSecret[]) is true.
+RESULT event(Accept(d_7,n_6,c_4)) ==> event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is true.
+RESULT inj-event(Accept(d_7,n_6,c_4)) ==> inj-event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is false.
+RESULT (but event(Accept(d_7,n_6,c_4)) ==> event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is true.)
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(Committed(u_2,d_7,n_6,c_4)) is true.
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(PermitExec(u_2,a_1,d_7,n_6)) is true.
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(MlPass(d_7,n_6,c_4)) is true.
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is true.
+RESULT not event(Committed(rogueID,d_7,n_6,c_4)) is true.
+RESULT not event(PermitExec(u_2,act2ID,d_7,n_6)) is true.
+
+=== asbuilt_replay_race ===
+RESULT not attacker(mSecret[]) is true.
+RESULT event(Accept(d_7,n_6,c_4)) ==> event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is true.
+RESULT inj-event(Accept(d_7,n_6,c_4)) ==> inj-event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is false.
+RESULT (but event(Accept(d_7,n_6,c_4)) ==> event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is true.)
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(Committed(u_2,d_7,n_6,c_4)) is true.
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(PermitExec(u_2,a_1,d_7,n_6)) is true.
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(MlPass(d_7,n_6,c_4)) is true.
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is true.
+RESULT not event(Committed(rogueID,d_7,n_6,c_4)) is true.
+RESULT not event(PermitExec(u_2,act2ID,d_7,n_6)) is true.
+
+=== asbuilt_sensors ===
+RESULT not attacker(mSecret[]) is true.
+RESULT event(Accept(d_8,n_6,c_4)) ==> event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) is true.
+RESULT inj-event(Accept(d_8,n_6,c_4)) ==> inj-event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) is false.
+RESULT (but event(Accept(d_8,n_6,c_4)) ==> event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) is true.)
+RESULT event(Actuate(a_1,d_8,n_6)) ==> event(Committed(u_2,d_8,n_6,c_4)) is true.
+RESULT event(Actuate(a_1,d_8,n_6)) ==> event(PermitExec(u_2,a_1,d_8,n_6)) is true.
+RESULT event(Actuate(a_1,d_8,n_6)) ==> event(MlPass(d_8,n_6,c_4)) is true.
+RESULT event(Actuate(a_1,d_8,n_6)) ==> event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) is true.
+RESULT not event(Committed(rogueID,d_8,n_6,c_4)) is true.
+RESULT not event(PermitExec(u_2,act2ID,d_8,n_6)) is true.
+
+=== hardened_fog ===
+RESULT not attacker(mSecret[]) is false.
+RESULT event(Accept(d_6,n_5,c_3)) ==> event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6)) is true.
+RESULT inj-event(Accept(d_6,n_5,c_3)) ==> inj-event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6)) is true.
+RESULT event(Actuate(a_1,d_6,n_5)) ==> event(Committed(u_2,d_6,n_5,c_3)) is true.
+RESULT event(Actuate(a_1,d_6,n_5)) ==> event(PermitExec(u_2,a_1,d_6,n_5)) is true.
+RESULT event(Actuate(a_1,d_6,n_5)) ==> event(MlPass(d_6,n_5,c_3)) is false.
+RESULT event(Actuate(a_1,d_6,n_5)) ==> event(Publish(d_6,n_5,c_3)) || event(CorruptDev(d_6)) is false.
+RESULT not event(Committed(rogueID,d_6,n_5,c_3)) is true.
+RESULT not event(PermitExec(u_2,act2ID,d_6,n_5)) is true.
+
+=== hardened_none ===
+RESULT not attacker(mSecret[]) is true.
+RESULT event(Accept(d_7,n_6,c_4)) ==> event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is true.
+RESULT inj-event(Accept(d_7,n_6,c_4)) ==> inj-event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is false.
+RESULT (but event(Accept(d_7,n_6,c_4)) ==> event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is true.)
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(Committed(u_2,d_7,n_6,c_4)) is true.
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(PermitExec(u_2,a_1,d_7,n_6)) is true.
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(MlPass(d_7,n_6,c_4)) is true.
+RESULT event(Actuate(a_1,d_7,n_6)) ==> event(Publish(d_7,n_6,c_4)) || event(CorruptDev(d_7)) is true.
+RESULT not event(Committed(rogueID,d_7,n_6,c_4)) is true.
+RESULT not event(PermitExec(u_2,act2ID,d_7,n_6)) is true.
+
+=== hardened_sensors ===
+RESULT not attacker(mSecret[]) is true.
+RESULT event(Accept(d_8,n_6,c_4)) ==> event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) is true.
+RESULT inj-event(Accept(d_8,n_6,c_4)) ==> inj-event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) is false.
+RESULT (but event(Accept(d_8,n_6,c_4)) ==> event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) is true.)
+RESULT event(Actuate(a_1,d_8,n_6)) ==> event(Committed(u_2,d_8,n_6,c_4)) is true.
+RESULT event(Actuate(a_1,d_8,n_6)) ==> event(PermitExec(u_2,a_1,d_8,n_6)) is true.
+RESULT event(Actuate(a_1,d_8,n_6)) ==> event(MlPass(d_8,n_6,c_4)) is true.
+RESULT event(Actuate(a_1,d_8,n_6)) ==> event(Publish(d_8,n_6,c_4)) || event(CorruptDev(d_8)) is true.
+RESULT not event(Committed(rogueID,d_8,n_6,c_4)) is true.
+RESULT not event(PermitExec(u_2,act2ID,d_8,n_6)) is true.
+

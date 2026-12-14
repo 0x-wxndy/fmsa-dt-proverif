@@ -1,0 +1,44 @@
+(* Same execution query as two_sensor_corroboration.pv, but the fog
+   actuates after a single signed publication. The query is false. *)
+
+type sskey.
+type spkey.
+type skey.
+
+free mqtt: channel.
+
+fun spk(sskey): spkey.
+fun sign(bitstring, sskey): bitstring.
+reduc forall x: bitstring, k: sskey; checksign(sign(x, k), spk(k)) = x.
+
+fun senc(bitstring, skey): bitstring.
+reduc forall x: bitstring, k: skey; sdec(senc(x, k), k) = x.
+
+table devkey(bitstring, spkey).
+
+event publish(bitstring).
+event actuate(bitstring, bitstring).
+
+query d1: bitstring, d2: bitstring;
+  event(actuate(d1, d2)) ==> event(publish(d1)) && event(publish(d2)) && d1 <> d2.
+
+let Sensor(d: bitstring, sk: sskey, kenc: skey) =
+  new m: bitstring;
+  new ts: bitstring;
+  let c = senc(m, kenc) in
+  let sigma = sign((c, d, ts), sk) in
+  event publish(d);
+  out(mqtt, (c, sigma, d, ts)).
+
+let FogOne() =
+  in(mqtt, (c1: bitstring, sig1: bitstring, d1: bitstring, t1: bitstring));
+  get devkey(=d1, pk1: spkey) in
+  if checksign(sig1, pk1) = (c1, d1, t1) then
+  event actuate(d1, d1).
+
+process
+  new sk1: sskey;
+  new k1: skey;
+  new id1: bitstring;
+  insert devkey(id1, spk(sk1));
+  (Sensor(id1, sk1, k1) | FogOne())

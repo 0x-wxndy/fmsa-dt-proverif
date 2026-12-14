@@ -1,11 +1,11 @@
 # ProVerif targets — requires `proverif` on PATH (see README.md).
 OUT := out
 
-.PHONY: all verify minimal abstract signed clean
+.PHONY: all verify minimal abstract signed two_sensor he_sum clean
 
 all: verify
 
-verify: minimal abstract signed
+verify: minimal abstract signed two_sensor he_sum
 
 minimal:
 	@mkdir -p $(OUT)
@@ -18,6 +18,16 @@ abstract:
 signed:
 	@mkdir -p $(OUT)
 	proverif -in pitype sdt_signed_pipeline.pv | tee $(OUT)/sdt_signed_pipeline.log
+
+two_sensor:
+	@mkdir -p $(OUT)
+	proverif -in pitype sdt_signed_pipeline_two_sensor.pv | tee $(OUT)/sdt_signed_pipeline_two_sensor.log
+	proverif -in pitype sdt_signed_pipeline_one_sensor_fails.pv | tee $(OUT)/sdt_signed_pipeline_one_sensor_fails.log
+
+he_sum:
+	@mkdir -p $(OUT)
+	proverif -in pitype sdt_signed_pipeline_he_sum.pv | tee $(OUT)/sdt_signed_pipeline_he_sum.log
+	proverif -in pitype sdt_signed_pipeline_he_sum_fails.pv | tee $(OUT)/sdt_signed_pipeline_he_sum_fails.log
 
 clean:
 	rm -f $(OUT)/*.log

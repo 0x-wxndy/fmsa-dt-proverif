@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
 title: "FMSA-DT: ProVerif Models and Reproducibility Scripts"
-version: "1.0.0"
-date-released: "2026-06-12"
+version: "1.1.0"
+date-released: "2026-12-06"
 authors:
   - name: "FMSA-DT Authors"
     affiliation: "TBD"
@@ -19,9 +19,10 @@ keywords:
   - iot-security
 abstract: >-
   Symbolic ProVerif models and reproduction scripts for FMSA-DT,
-  discharging properties P1-P3 (secrecy, agreement, actuation guards)
-  under a Dolev-Yao adversary. Includes minimal_secrecy.pv,
-  sdt_abstract.pv, and sdt_signed_pipeline.pv with reference logs.
+  discharging properties P1-P3 under a Dolev-Yao adversary. Includes
+  the nine generated as-built/hardened variants (formal/proverif_v2),
+  kitchen two-id and abstract HE-sum companions, first-version models,
+  and reference logs.
 identifiers:
   - type: doi
     value: 10.5281/zenodo.20667653

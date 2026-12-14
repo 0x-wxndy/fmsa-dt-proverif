@@ -1,0 +1,128 @@
+# Machine-readable FMSA-DT semantics → ProVerif mapping.
+# Source of truth for generate.py. Traces to Sec. semantics / pvmap.
+# This is NOT a parse of the UML XMI; it is the operational mapping
+# (rules, roles, events, queries, variation points) in structured form.
+
+meta:
+  project: FMSA-DT
+  proverif_dialect: pitype
+  paper_sections: ["sec:semantics", "sec:properties", "sec:pvmap"]
+
+channel:
+  name: net
+  public: true
+  absorbs_rules: ["Fwd"]  # edge relay outside trusted base
+
+types:
+  - id
+  - key
+  - sskey
+  - spkey
+  - nonce
+  - bitstring
+
+crypto:
+  - {name: spk, kind: fun, args: [sskey], ret: spkey}
+  - {name: sign, kind: fun, args: [bitstring, sskey], ret: bitstring}
+  - {name: checksign, kind: reduc, from: "sign(x,k)", key: "spk(k)", yields: x}
+  - {name: senc, kind: fun, args: [bitstring, key], ret: bitstring}
+  - {name: sdec, kind: reduc, from: "senc(x,k)", key: k, yields: x}
+
+# Rules of LTS(S) → process that performs them
+rules:
+  Sense:  {role: Sensor, event: null}
+  Enc:    {role: Sensor, event: null}
+  Sign:   {role: Sensor, event: null}
+  Pub:    {role: Sensor, event: Publish}
+  Fwd:    {role: EdgeNode, event: null, absorbed: true}
+  Vrfy:   {role: Fog, event: Accept}
+  Infer:  {role: Fog, event: MlPass}
+  Commit: {role: PolicyCommit, event: Committed}
+  Exec:   {role: PolicyExec, event: PermitExec}
+  Act:    {role: Actuator, event: Actuate}
+
+events:
+  - {name: Publish, args: [id, nonce, bitstring]}
+  - {name: Accept, args: [id, nonce, bitstring]}
+  - {name: MlPass, args: [id, nonce, bitstring]}
+  - {name: Committed, args: [id, id, nonce, bitstring]}  # u, d, n, c
+  - {name: PermitExec, args: [id, id, id, nonce]}  # u, a, d, n
+  - {name: Actuate, args: [id, id, nonce]}         # a, d, n
+  - {name: CorruptDev, args: [id]}
+  - {name: CorruptFog, args: []}
+
+tables:
+  - {name: devKey, cols: [id, spkey]}
+  - {name: encKey, cols: [id, key]}
+  - {name: regKey, cols: [id, spkey]}
+  - {name: acl, cols: [id, bitstring]}   # principal, op token
+  - {name: ledger, cols: [id, nonce, bitstring]}
+
+# Queries keyed by property id (paper catalog)
+queries:
+  P1:
+    kind: secrecy
+    term: m
+  P2a:
+    kind: correspondence
+    conclusion: "event(Accept(d,n,c))"
+    premises: "event(Publish(d,n,c)) || event(CorruptDev(d))"
+  P2b:
+    kind: injective
+    conclusion: "inj-event(Accept(d,n,c))"
+    premises: "inj-event(Publish(d,n,c)) || event(CorruptDev(d))"
+  P3a:
+    kind: correspondence
+    conclusion: "event(Actuate(a,d,n))"
+    premises: "event(Committed(u,d,n,c))"
+  P3b:
+    kind: correspondence
+    conclusion: "event(Actuate(a,d,n))"
+    premises: "event(PermitExec(u,a,d,n))"
+  P3c:
+    kind: correspondence
+    conclusion: "event(Actuate(a,d,n))"
+    premises: "event(MlPass(d,n,c))"
+  P3o:
+    kind: correspondence
+    conclusion: "event(Actuate(a,d,n))"
+    premises: "event(Publish(d,n,c)) || event(CorruptDev(d))"
+  N1:
+    kind: unreachable
+    event: "Committed(rogueID, d, n, c)"  # caller without permission
+  N2:
+    kind: unreachable
+    event: "PermitExec(u, act2ID, d, n)"
+
+# Variation points that the generator instantiates
+variation_points:
+  design:
+    as_built:
+      actuator_accepts: fog_signature
+      command_authority: fog
+    hardened:
+      actuator_accepts: policy_receipt
+      command_authority: policy
+  compromise:
+    none: {corrupt_sensors: false, corrupt_fog: false}
+    sensors: {corrupt_sensors: true, corrupt_fog: false}
+    fog: {corrupt_sensors: false, corrupt_fog: true}
+  replay_store:
+    none: {mode: absent}
+    atomic: {mode: table_insert}       # idealised; ProVerif cannot express true atomicity
+    lookup_then_insert: {mode: race}   # intentional false for P2b
+  key_evol:
+    long_lived: {forward_secrecy: false}
+    one_way_update: {forward_secrecy: true}
+
+# The nine paper variants (plus kitchen extras generated separately)
+variants:
+  - {id: asbuilt_none, design: as_built, compromise: none, replay_store: none, key_evol: long_lived}
+  - {id: asbuilt_sensors, design: as_built, compromise: sensors, replay_store: none, key_evol: long_lived}
+  - {id: asbuilt_fog, design: as_built, compromise: fog, replay_store: none, key_evol: long_lived}
+  - {id: hardened_none, design: hardened, compromise: none, replay_store: none, key_evol: long_lived}
+  - {id: hardened_sensors, design: hardened, compromise: sensors, replay_store: none, key_evol: long_lived}
+  - {id: hardened_fog, design: hardened, compromise: fog, replay_store: none, key_evol: long_lived}
+  - {id: asbuilt_replay_race, design: as_built, compromise: none, replay_store: lookup_then_insert, key_evol: long_lived}
+  - {id: asbuilt_keyleak, design: as_built, compromise: none, replay_store: none, key_evol: long_lived, phase_leak: true}
+  - {id: asbuilt_fs, design: as_built, compromise: none, replay_store: none, key_evol: one_way_update, phase_leak: true}

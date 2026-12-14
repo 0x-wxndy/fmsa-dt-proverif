@@ -1,0 +1,152 @@
+Linear part: No equation.
+Convergent part:
+padd(penc(m1,hpk(k)),penc(m2,hpk(k))) = penc(add(m1,m2),hpk(k))
+add(b0,b0) = b0
+add(b0,b1) = b1
+add(b1,b0) = b1
+add(b1,b1) = b2
+Completing equations...
+Completed equations:
+padd(penc(b1,hpk(k)),penc(b1,hpk(k))) = penc(b2,hpk(k))
+padd(penc(b1,hpk(k)),penc(b0,hpk(k))) = penc(b1,hpk(k))
+padd(penc(b0,hpk(k)),penc(b1,hpk(k))) = penc(b1,hpk(k))
+padd(penc(b0,hpk(k)),penc(b0,hpk(k))) = penc(b0,hpk(k))
+add(b1,b1) = b2
+add(b1,b0) = b1
+add(b0,b1) = b1
+add(b0,b0) = b0
+padd(penc(m1,hpk(k)),penc(m2,hpk(k))) = penc(add(m1,m2),hpk(k))
+Process 0 (that is, the initial process):
+{1}new skHE: hekey;
+{2}let pkHE: pkey = hpk(skHE) in
+{3}new sk1: sskey;
+{4}new sk2: sskey;
+{5}new id1: bitstring;
+{6}new id2: bitstring;
+{7}insert devkey(id1,spk(sk1));
+{8}insert devkey(id2,spk(sk2));
+(
+    {9}!
+    {10}let d: bitstring = id1 in
+    {11}let sk: sskey = sk1 in
+    {12}let c: bitstring = penc(b1,pkHE) in
+    {13}new ts: bitstring;
+    {14}let sigma: bitstring = sign((c,d,ts),sk) in
+    {15}event publish(d,b1);
+    {16}out(mqtt, (c,sigma,d,ts))
+) | (
+    {17}!
+    {18}let d_1: bitstring = id2 in
+    {19}let sk_1: sskey = sk2 in
+    {20}let c_1: bitstring = penc(b1,pkHE) in
+    {21}new ts_1: bitstring;
+    {22}let sigma_1: bitstring = sign((c_1,d_1,ts_1),sk_1) in
+    {23}event publish(d_1,b1);
+    {24}out(mqtt, (c_1,sigma_1,d_1,ts_1))
+) | (
+    {25}!
+    {26}let skHE_1: hekey = skHE in
+    {27}in(mqtt, (c1: bitstring,sig1: bitstring,d1: bitstring,t1: bitstring));
+    {40}get devkey(=d1,pk1: spkey) in
+    {28}if (checksign(sig1,pk1) = (c1,d1,t1)) then
+    {29}event accept(d1);
+    {30}in(mqtt, (c2: bitstring,sig2: bitstring,d2: bitstring,t2: bitstring));
+    {39}get devkey(=d2,pk2: spkey) in
+    {31}if (checksign(sig2,pk2) = (c2,d2,t2)) then
+    {32}if (d1 ≠ d2) then
+    {33}event accept(d2);
+    {34}let csum: bitstring = padd(c1,c2) in
+    {35}let s: bitstring = pdec(csum,skHE_1) in
+    {36}if (s = b2) then
+    {37}event he_sum(b2);
+    {38}event actuate(d1,d2)
+)
+
+--  Process 1 (that is, process 0, with let moved downwards):
+{1}new skHE: hekey;
+{3}new sk1: sskey;
+{4}new sk2: sskey;
+{5}new id1: bitstring;
+{6}new id2: bitstring;
+{7}insert devkey(id1,spk(sk1));
+{8}insert devkey(id2,spk(sk2));
+{2}let pkHE: pkey = hpk(skHE) in
+(
+    {9}!
+    {13}new ts: bitstring;
+    {10}let d: bitstring = id1 in
+    {15}event publish(d,b1);
+    {12}let c: bitstring = penc(b1,pkHE) in
+    {11}let sk: sskey = sk1 in
+    {14}let sigma: bitstring = sign((c,d,ts),sk) in
+    {16}out(mqtt, (c,sigma,d,ts))
+) | (
+    {17}!
+    {21}new ts_1: bitstring;
+    {18}let d_1: bitstring = id2 in
+    {23}event publish(d_1,b1);
+    {20}let c_1: bitstring = penc(b1,pkHE) in
+    {19}let sk_1: sskey = sk2 in
+    {22}let sigma_1: bitstring = sign((c_1,d_1,ts_1),sk_1) in
+    {24}out(mqtt, (c_1,sigma_1,d_1,ts_1))
+) | (
+    {25}!
+    {27}in(mqtt, (c1: bitstring,sig1: bitstring,d1: bitstring,t1: bitstring));
+    {40}get devkey(=d1,pk1: spkey) in
+    {28}if (checksign(sig1,pk1) = (c1,d1,t1)) then
+    {29}event accept(d1);
+    {30}in(mqtt, (c2: bitstring,sig2: bitstring,d2: bitstring,t2: bitstring));
+    {39}get devkey(=d2,pk2: spkey) in
+    {31}if (checksign(sig2,pk2) = (c2,d2,t2)) then
+    {32}if (d1 ≠ d2) then
+    {33}event accept(d2);
+    {34}let csum: bitstring = padd(c1,c2) in
+    {26}let skHE_1: hekey = skHE in
+    {35}let s: bitstring = pdec(csum,skHE_1) in
+    {36}if (s = b2) then
+    {37}event he_sum(b2);
+    {38}event actuate(d1,d2)
+)
+
+-- Query event(actuate(d1_1,d2_1)) ==> event(publish(d1_1,b1)) && event(publish(d2_1,b1)) && d1_1 ≠ d2_1 in process 1.
+Translating the process into Horn clauses...
+select attacker(penc(m1,hpk(*k)))/-5000
+Completing...
+Termination warning: attacker(penc(m,hpk(k))) && attacker(k) -> attacker(m)
+Selecting 0
+Starting query event(actuate(d1_1,d2_1)) ==> event(publish(d1_1,b1)) && event(publish(d2_1,b1)) && d1_1 ≠ d2_1
+goal reachable: b-event(publish(id1[],b1)) && b-event(publish(id2[],b1)) -> event(actuate(id2[],id1[]))
+goal reachable: b-event(publish(id2[],b1)) && b-event(publish(id1[],b1)) -> event(actuate(id1[],id2[]))
+RESULT event(actuate(d1_1,d2_1)) ==> event(publish(d1_1,b1)) && event(publish(d2_1,b1)) && d1_1 ≠ d2_1 is true.
+-- Query event(actuate(d1_1,d2_1)) ==> event(he_sum(b2)) in process 1.
+Translating the process into Horn clauses...
+select attacker(penc(m1,hpk(*k)))/-5000
+Completing...
+Termination warning: attacker(penc(m,hpk(k))) && attacker(k) -> attacker(m)
+Selecting 0
+Starting query event(actuate(d1_1,d2_1)) ==> event(he_sum(b2))
+goal reachable: b-event(he_sum(b2)) -> event(actuate(id2[],id1[]))
+goal reachable: b-event(he_sum(b2)) -> event(actuate(id1[],id2[]))
+RESULT event(actuate(d1_1,d2_1)) ==> event(he_sum(b2)) is true.
+-- Query event(accept(d_2)) ==> event(publish(d_2,b1)) || event(publish(d_2,b0)) in process 1.
+Translating the process into Horn clauses...
+select attacker(penc(m1,hpk(*k)))/-5000
+Completing...
+Termination warning: attacker(penc(m,hpk(k))) && attacker(k) -> attacker(m)
+Selecting 0
+Starting query event(accept(d_2)) ==> event(publish(d_2,b1)) || event(publish(d_2,b0))
+goal reachable: b-event(publish(id2[],b1)) -> event(accept(id2[]))
+goal reachable: b-event(publish(id1[],b1)) -> event(accept(id1[]))
+RESULT event(accept(d_2)) ==> event(publish(d_2,b1)) || event(publish(d_2,b0)) is true.
+
+--------------------------------------------------------------
+Verification summary:
+
+Query event(actuate(d1_1,d2_1)) ==> event(publish(d1_1,b1)) && event(publish(d2_1,b1)) && d1_1 ≠ d2_1 is true.
+
+Query event(actuate(d1_1,d2_1)) ==> event(he_sum(b2)) is true.
+
+Query event(accept(d_2)) ==> event(publish(d_2,b1)) || event(publish(d_2,b0)) is true.
+
+--------------------------------------------------------------
+

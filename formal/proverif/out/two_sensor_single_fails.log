@@ -1,0 +1,128 @@
+Process 0 (that is, the initial process):
+{1}new sk1: sskey;
+{2}new k1: skey;
+{3}new id1: bitstring;
+{4}insert devkey(id1,spk(sk1));
+(
+    {5}let d: bitstring = id1 in
+    {6}let sk: sskey = sk1 in
+    {7}let kenc: skey = k1 in
+    {8}new m: bitstring;
+    {9}new ts: bitstring;
+    {10}let c: bitstring = senc(m,kenc) in
+    {11}let sigma: bitstring = sign((c,d,ts),sk) in
+    {12}event publish(d);
+    {13}out(mqtt, (c,sigma,d,ts))
+) | (
+    {14}in(mqtt, (c1: bitstring,sig1: bitstring,d1: bitstring,t1: bitstring));
+    {17}get devkey(=d1,pk1: spkey) in
+    {15}if (checksign(sig1,pk1) = (c1,d1,t1)) then
+    {16}event actuate(d1,d1)
+)
+
+--  Process 1 (that is, process 0, with let moved downwards):
+{1}new sk1: sskey;
+{2}new k1: skey;
+{3}new id1: bitstring;
+{4}insert devkey(id1,spk(sk1));
+(
+    {8}new m: bitstring;
+    {9}new ts: bitstring;
+    {5}let d: bitstring = id1 in
+    {12}event publish(d);
+    {7}let kenc: skey = k1 in
+    {10}let c: bitstring = senc(m,kenc) in
+    {6}let sk: sskey = sk1 in
+    {11}let sigma: bitstring = sign((c,d,ts),sk) in
+    {13}out(mqtt, (c,sigma,d,ts))
+) | (
+    {14}in(mqtt, (c1: bitstring,sig1: bitstring,d1: bitstring,t1: bitstring));
+    {17}get devkey(=d1,pk1: spkey) in
+    {15}if (checksign(sig1,pk1) = (c1,d1,t1)) then
+    {16}event actuate(d1,d1)
+)
+
+-- Query event(actuate(d1_1,d2)) ==> event(publish(d1_1)) && event(publish(d2)) && d1_1 ≠ d2 in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query event(actuate(d1_1,d2)) ==> event(publish(d1_1)) && event(publish(d2)) && d1_1 ≠ d2
+goal reachable: b-event(publish(id1[])) -> event(actuate(id1[],id1[]))
+
+Derivation:
+
+1. The event publish(id1[]) may be executed at {12}.
+So the message (senc(m[],k1[]),sign((senc(m[],k1[]),id1[],ts[]),sk1[]),id1[],ts[]) may be sent to the attacker at output {13}.
+attacker((senc(m[],k1[]),sign((senc(m[],k1[]),id1[],ts[]),sk1[]),id1[],ts[])).
+
+2. By 1, the attacker may know (senc(m[],k1[]),sign((senc(m[],k1[]),id1[],ts[]),sk1[]),id1[],ts[]).
+Using the function 4-proj-4-tuple the attacker may obtain ts[].
+attacker(ts[]).
+
+3. By 1, the attacker may know (senc(m[],k1[]),sign((senc(m[],k1[]),id1[],ts[]),sk1[]),id1[],ts[]).
+Using the function 3-proj-4-tuple the attacker may obtain id1[].
+attacker(id1[]).
+
+4. By 1, the attacker may know (senc(m[],k1[]),sign((senc(m[],k1[]),id1[],ts[]),sk1[]),id1[],ts[]).
+Using the function 2-proj-4-tuple the attacker may obtain sign((senc(m[],k1[]),id1[],ts[]),sk1[]).
+attacker(sign((senc(m[],k1[]),id1[],ts[]),sk1[])).
+
+5. By 1, the attacker may know (senc(m[],k1[]),sign((senc(m[],k1[]),id1[],ts[]),sk1[]),id1[],ts[]).
+Using the function 1-proj-4-tuple the attacker may obtain senc(m[],k1[]).
+attacker(senc(m[],k1[])).
+
+6. By 5, the attacker may know senc(m[],k1[]).
+By 4, the attacker may know sign((senc(m[],k1[]),id1[],ts[]),sk1[]).
+By 3, the attacker may know id1[].
+By 2, the attacker may know ts[].
+Using the function 4-tuple the attacker may obtain (senc(m[],k1[]),sign((senc(m[],k1[]),id1[],ts[]),sk1[]),id1[],ts[]).
+attacker((senc(m[],k1[]),sign((senc(m[],k1[]),id1[],ts[]),sk1[]),id1[],ts[])).
+
+7. The entry devkey(id1[],spk(sk1[])) may be inserted in a table at insert {4}.
+table(devkey(id1[],spk(sk1[]))).
+
+8. The message (senc(m[],k1[]),sign((senc(m[],k1[]),id1[],ts[]),sk1[]),id1[],ts[]) that the attacker may have by 6 may be received at input {14}.
+The entry devkey(id1[],spk(sk1[])) that may be in a table by 7 may be read at get {17}.
+So event actuate(id1[],id1[]) may be executed at {16}.
+event(actuate(id1[],id1[])).
+
+9. By 8, event(actuate(id1[],id1[])).
+The goal is reached, represented in the following fact:
+event(actuate(id1[],id1[])).
+
+
+A more detailed output of the traces is available with
+  set traceDisplay = long.
+
+new sk1: sskey creating sk1_1 at {1}
+
+new k1: skey creating k1_1 at {2}
+
+new id1: bitstring creating id1_1 at {3}
+
+insert devkey(id1_1,spk(sk1_1)) at {4}
+
+new m: bitstring creating m_1 at {8}
+
+new ts: bitstring creating ts_1 at {9}
+
+event publish(id1_1) at {12}
+
+out(mqtt, (~M,~M_1,~M_2,~M_3)) with ~M = senc(m_1,k1_1), ~M_1 = sign((senc(m_1,k1_1),id1_1,ts_1),sk1_1), ~M_2 = id1_1, ~M_3 = ts_1 at {13}
+
+in(mqtt, (~M,~M_1,~M_2,~M_3)) with ~M = senc(m_1,k1_1), ~M_1 = sign((senc(m_1,k1_1),id1_1,ts_1),sk1_1), ~M_2 = id1_1, ~M_3 = ts_1 at {14}
+
+get devkey(id1_1,spk(sk1_1)) at {17}
+
+event actuate(id1_1,id1_1) at {16} (goal)
+
+The event actuate(id1_1,id1_1) is executed at {16}.
+A trace has been found.
+RESULT event(actuate(d1_1,d2)) ==> event(publish(d1_1)) && event(publish(d2)) && d1_1 ≠ d2 is false.
+
+--------------------------------------------------------------
+Verification summary:
+
+Query event(actuate(d1_1,d2)) ==> event(publish(d1_1)) && event(publish(d2)) && d1_1 ≠ d2 is false.
+
+--------------------------------------------------------------
+

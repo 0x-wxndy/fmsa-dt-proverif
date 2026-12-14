@@ -1,0 +1,159 @@
+Process 0 (that is, the initial process):
+{1}new sk1: sskey;
+{2}new sk2: sskey;
+{3}new k1: skey;
+{4}new k2: skey;
+{5}new id1: bitstring;
+{6}new id2: bitstring;
+{7}insert devkey(id1,spk(sk1));
+{8}insert devkey(id2,spk(sk2));
+{9}insert enckey(id1,k1);
+{10}insert enckey(id2,k2);
+(
+    {11}!
+    {12}let d: bitstring = id1 in
+    {13}let sk: sskey = sk1 in
+    {14}let kenc: skey = k1 in
+    {15}new m: bitstring;
+    {16}new ts: bitstring;
+    {17}let c: bitstring = senc(m,kenc) in
+    {18}let sigma: bitstring = sign((c,d,ts),sk) in
+    {19}event publish(d);
+    {20}out(mqtt, (c,sigma,d,ts))
+) | (
+    {21}!
+    {22}let d_1: bitstring = id2 in
+    {23}let sk_1: sskey = sk2 in
+    {24}let kenc_1: skey = k2 in
+    {25}new m_1: bitstring;
+    {26}new ts_1: bitstring;
+    {27}let c_1: bitstring = senc(m_1,kenc_1) in
+    {28}let sigma_1: bitstring = sign((c_1,d_1,ts_1),sk_1) in
+    {29}event publish(d_1);
+    {30}out(mqtt, (c_1,sigma_1,d_1,ts_1))
+) | (
+    {31}!
+    {32}in(mqtt, (c1: bitstring,sig1: bitstring,d1: bitstring,t1: bitstring));
+    {48}get devkey(=d1,pk1: spkey) in
+    {33}if (checksign(sig1,pk1) = (c1,d1,t1)) then
+    {47}get enckey(=d1,k1_1: skey) in
+    {34}let m1: bitstring = sdec(c1,k1_1) in
+    {35}event accept(d1);
+    {36}in(mqtt, (c2: bitstring,sig2: bitstring,d2: bitstring,t2: bitstring));
+    {46}get devkey(=d2,pk2: spkey) in
+    {37}if (checksign(sig2,pk2) = (c2,d2,t2)) then
+    {45}get enckey(=d2,k2_1: skey) in
+    {38}let m2: bitstring = sdec(c2,k2_1) in
+    {39}if (d1 ≠ d2) then
+    {40}event accept(d2);
+    {41}event ml_pass(d1,d2);
+    {42}event commit(d1,d2);
+    {43}event permit(d1,d2);
+    {44}event actuate(d1,d2)
+)
+
+--  Process 1 (that is, process 0, with let moved downwards):
+{1}new sk1: sskey;
+{2}new sk2: sskey;
+{3}new k1: skey;
+{4}new k2: skey;
+{5}new id1: bitstring;
+{6}new id2: bitstring;
+{7}insert devkey(id1,spk(sk1));
+{8}insert devkey(id2,spk(sk2));
+{9}insert enckey(id1,k1);
+{10}insert enckey(id2,k2);
+(
+    {11}!
+    {15}new m: bitstring;
+    {16}new ts: bitstring;
+    {12}let d: bitstring = id1 in
+    {19}event publish(d);
+    {14}let kenc: skey = k1 in
+    {17}let c: bitstring = senc(m,kenc) in
+    {13}let sk: sskey = sk1 in
+    {18}let sigma: bitstring = sign((c,d,ts),sk) in
+    {20}out(mqtt, (c,sigma,d,ts))
+) | (
+    {21}!
+    {25}new m_1: bitstring;
+    {26}new ts_1: bitstring;
+    {22}let d_1: bitstring = id2 in
+    {29}event publish(d_1);
+    {24}let kenc_1: skey = k2 in
+    {27}let c_1: bitstring = senc(m_1,kenc_1) in
+    {23}let sk_1: sskey = sk2 in
+    {28}let sigma_1: bitstring = sign((c_1,d_1,ts_1),sk_1) in
+    {30}out(mqtt, (c_1,sigma_1,d_1,ts_1))
+) | (
+    {31}!
+    {32}in(mqtt, (c1: bitstring,sig1: bitstring,d1: bitstring,t1: bitstring));
+    {48}get devkey(=d1,pk1: spkey) in
+    {33}if (checksign(sig1,pk1) = (c1,d1,t1)) then
+    {47}get enckey(=d1,k1_1: skey) in
+    {34}let m1: bitstring = sdec(c1,k1_1) in
+    {35}event accept(d1);
+    {36}in(mqtt, (c2: bitstring,sig2: bitstring,d2: bitstring,t2: bitstring));
+    {46}get devkey(=d2,pk2: spkey) in
+    {37}if (checksign(sig2,pk2) = (c2,d2,t2)) then
+    {45}get enckey(=d2,k2_1: skey) in
+    {38}let m2: bitstring = sdec(c2,k2_1) in
+    {39}if (d1 ≠ d2) then
+    {40}event accept(d2);
+    {41}event ml_pass(d1,d2);
+    {42}event commit(d1,d2);
+    {43}event permit(d1,d2);
+    {44}event actuate(d1,d2)
+)
+
+-- Query event(actuate(d1_1,d2_1)) ==> event(publish(d1_1)) && event(publish(d2_1)) && d1_1 ≠ d2_1 in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query event(actuate(d1_1,d2_1)) ==> event(publish(d1_1)) && event(publish(d2_1)) && d1_1 ≠ d2_1
+goal reachable: b-event(publish(id1[])) && b-event(publish(id2[])) -> event(actuate(id2[],id1[]))
+goal reachable: b-event(publish(id2[])) && b-event(publish(id1[])) -> event(actuate(id1[],id2[]))
+RESULT event(actuate(d1_1,d2_1)) ==> event(publish(d1_1)) && event(publish(d2_1)) && d1_1 ≠ d2_1 is true.
+-- Query event(actuate(d1_1,d2_1)) ==> event(commit(d1_1,d2_1)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query event(actuate(d1_1,d2_1)) ==> event(commit(d1_1,d2_1))
+goal reachable: b-event(commit(id2[],id1[])) -> event(actuate(id2[],id1[]))
+goal reachable: b-event(commit(id1[],id2[])) -> event(actuate(id1[],id2[]))
+RESULT event(actuate(d1_1,d2_1)) ==> event(commit(d1_1,d2_1)) is true.
+-- Query event(actuate(d1_1,d2_1)) ==> event(permit(d1_1,d2_1)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query event(actuate(d1_1,d2_1)) ==> event(permit(d1_1,d2_1))
+goal reachable: b-event(permit(id2[],id1[])) -> event(actuate(id2[],id1[]))
+goal reachable: b-event(permit(id1[],id2[])) -> event(actuate(id1[],id2[]))
+RESULT event(actuate(d1_1,d2_1)) ==> event(permit(d1_1,d2_1)) is true.
+-- Query event(actuate(d1_1,d2_1)) ==> event(ml_pass(d1_1,d2_1)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query event(actuate(d1_1,d2_1)) ==> event(ml_pass(d1_1,d2_1))
+goal reachable: b-event(ml_pass(id2[],id1[])) -> event(actuate(id2[],id1[]))
+goal reachable: b-event(ml_pass(id1[],id2[])) -> event(actuate(id1[],id2[]))
+RESULT event(actuate(d1_1,d2_1)) ==> event(ml_pass(d1_1,d2_1)) is true.
+-- Query event(accept(d_2)) ==> event(publish(d_2)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+Starting query event(accept(d_2)) ==> event(publish(d_2))
+goal reachable: b-event(publish(id2[])) -> event(accept(id2[]))
+goal reachable: b-event(publish(id1[])) -> event(accept(id1[]))
+RESULT event(accept(d_2)) ==> event(publish(d_2)) is true.
+
+--------------------------------------------------------------
+Verification summary:
+
+Query event(actuate(d1_1,d2_1)) ==> event(publish(d1_1)) && event(publish(d2_1)) && d1_1 ≠ d2_1 is true.
+
+Query event(actuate(d1_1,d2_1)) ==> event(commit(d1_1,d2_1)) is true.
+
+Query event(actuate(d1_1,d2_1)) ==> event(permit(d1_1,d2_1)) is true.
+
+Query event(actuate(d1_1,d2_1)) ==> event(ml_pass(d1_1,d2_1)) is true.
+
+Query event(accept(d_2)) ==> event(publish(d_2)) is true.
+
+--------------------------------------------------------------
+

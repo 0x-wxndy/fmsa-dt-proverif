@@ -1,0 +1,75 @@
+(*
+  Negative companion: the fog decrypts a single ciphertext and actuates
+  when that plaintext is b1, without a homomorphic sum of two distinct
+  publishers. The two-id / he_sum(b2) queries are false.
+*)
+
+type skey.
+type sskey.
+type spkey.
+type pkey.
+type hekey.
+
+free mqtt: channel.
+
+fun spk(sskey): spkey.
+fun sign(bitstring, sskey): bitstring.
+reduc forall x: bitstring, k: sskey; checksign(sign(x, k), spk(k)) = x.
+
+fun hpk(hekey): pkey.
+fun penc(bitstring, pkey): bitstring.
+fun padd(bitstring, bitstring): bitstring.
+fun add(bitstring, bitstring): bitstring.
+
+reduc forall m: bitstring, k: hekey;
+  pdec(penc(m, hpk(k)), k) = m.
+
+equation forall m1: bitstring, m2: bitstring, k: hekey;
+  padd(penc(m1, hpk(k)), penc(m2, hpk(k))) = penc(add(m1, m2), hpk(k)).
+
+const b0: bitstring [data].
+const b1: bitstring [data].
+const b2: bitstring [data].
+
+equation add(b0, b0) = b0.
+equation add(b0, b1) = b1.
+equation add(b1, b0) = b1.
+equation add(b1, b1) = b2.
+
+table devkey(bitstring, spkey).
+
+event publish(bitstring, bitstring).
+event accept(bitstring).
+event he_sum(bitstring).
+event actuate(bitstring, bitstring).
+
+query d1: bitstring, d2: bitstring;
+  event(actuate(d1, d2)) ==>
+    event(publish(d1, b1)) && event(publish(d2, b1)) && d1 <> d2.
+
+query d1: bitstring, d2: bitstring;
+  event(actuate(d1, d2)) ==> event(he_sum(b2)).
+
+let SensorAlarm(d: bitstring, sk: sskey, pkHE: pkey) =
+  let c = penc(b1, pkHE) in
+  new ts: bitstring;
+  let sigma = sign((c, d, ts), sk) in
+  event publish(d, b1);
+  out(mqtt, (c, sigma, d, ts)).
+
+let FogOne(skHE: hekey) =
+  in(mqtt, (c1: bitstring, sig1: bitstring, d1: bitstring, t1: bitstring));
+  get devkey(=d1, pk1: spkey) in
+  if checksign(sig1, pk1) = (c1, d1, t1) then
+  event accept(d1);
+  let s = pdec(c1, skHE) in
+  if s = b1 then
+  event actuate(d1, d1).
+
+process
+  new skHE: hekey;
+  let pkHE = hpk(skHE) in
+  new sk1: sskey;
+  new id1: bitstring;
+  insert devkey(id1, spk(sk1));
+  (SensorAlarm(id1, sk1, pkHE) | FogOne(skHE))
